@@ -9,6 +9,8 @@ mod cui;
 mod discord;
 mod lyrics;
 mod m4a;
+mod names;
+mod paths;
 mod settings_ui;
 mod shared;
 mod theme;
@@ -46,6 +48,9 @@ struct Track {
     /// Image URI for the album cover: "file://..." or "https://..."
     #[serde(default)]
     cover: Option<String>,
+    /// the file has no song info inside, so title and artist are a guess from this name
+    #[serde(default)]
+    guessed: Option<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -85,7 +90,7 @@ impl Default for Library {
 }
 
 fn config_path() -> PathBuf {
-    dirs::config_dir()
+    crate::paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("spot")
         .join("library.json")
@@ -195,6 +200,7 @@ fn read_track(path: &Path) -> Track {
         duration: 0.0,
         added,
         cover: None,
+        guessed: None,
     };
     let mut picture: Option<Vec<u8>> = None;
     let clean = |o: Option<std::borrow::Cow<str>>| {
@@ -216,12 +222,15 @@ fn read_track(path: &Path) -> Track {
             picture = tag.pictures().first().map(|p| p.data().to_vec());
         }
     }
+    if !covers::known_artist(&t) {
+        names::guess(&mut t);
+    }
     t.cover = find_cover(path, &t.album, picture);
     t
 }
 
 fn covers_dir() -> PathBuf {
-    dirs::cache_dir()
+    crate::paths::cache_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join("spot")
         .join("covers")
@@ -275,30 +284,63 @@ fn find_cover(path: &Path, album: &str, picture: Option<Vec<u8>>) -> Option<Stri
     None
 }
 
-fn scan(folders: Vec<PathBuf>, tx: Sender<ScanMsg>, ctx: egui::Context) {
-    let mut out = Vec::new();
+/// Every song file in these folders, with its size and when it last changed.
+fn song_files(folders: &[PathBuf]) -> Vec<(PathBuf, u64, u64)> {
     let mut seen = HashSet::new();
+    let mut out = vec![];
     for folder in folders {
-        for entry in walkdir::WalkDir::new(&folder).into_iter().filter_map(Result::ok) {
-            if !entry.file_type().is_file() {
-                continue;
-            }
-            let ok = entry
-                .path()
-                .extension()
-                .and_then(|x| x.to_str())
-                .map(|x| AUDIO_EXTS.contains(&x.to_ascii_lowercase().as_str()))
-                .unwrap_or(false);
-            if ok && seen.insert(entry.path().to_path_buf()) {
-                out.push(read_track(entry.path()));
-                if out.len() % 25 == 0 {
-                    let _ = tx.send(ScanMsg::Progress(out.len()));
-                    ctx.request_repaint();
-                }
+        for e in walkdir::WalkDir::new(folder).into_iter().filter_map(Result::ok) {
+            let ok = e.file_type().is_file()
+                && e.path().extension().and_then(|x| x.to_str()).is_some_and(|x| AUDIO_EXTS.contains(&x.to_ascii_lowercase().as_str()));
+            if ok && seen.insert(e.path().to_path_buf()) {
+                let m = e.metadata().ok();
+                let changed = m.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok());
+                out.push((e.path().to_path_buf(), m.map_or(0, |m| m.len()), changed.map_or(0, |d| d.as_secs())));
             }
         }
     }
+    out.sort();
+    out
+}
+
+/// Says so when songs are added to, changed in or removed from the folders.
+/// Waits until the files stop changing, so a song isn't read half copied.
+fn watch(folders: Vec<PathBuf>, tx: Sender<()>, ctx: egui::Context) {
+    let mut known = song_files(&folders);
+    let mut last = known.clone();
+    loop {
+        std::thread::sleep(Duration::from_secs(4));
+        let now = song_files(&folders);
+        if now == last && now != known {
+            known = now.clone();
+            if tx.send(()).is_err() {
+                return; // the folder list changed, so a new watcher took over
+            }
+            ctx.request_repaint();
+        }
+        last = now;
+    }
+}
+
+fn scan(folders: Vec<PathBuf>, old: HashMap<PathBuf, Track>, tx: Sender<ScanMsg>, ctx: egui::Context) {
+    let mut out: Vec<Track> = Vec::new();
+    for (path, _, changed) in song_files(&folders) {
+        let t = match old.get(&path) {
+            Some(t) if t.added == changed && t.duration > 0.0 => t.clone(),
+            _ => read_track(&path),
+        };
+        out.push(t);
+        if out.len() % 25 == 0 {
+            let _ = tx.send(ScanMsg::Progress(out.len()));
+            ctx.request_repaint();
+        }
+    }
     for t in &mut out {
+        let guess = t.guessed.is_some();
+        names::apply_saved(t);
+        if guess && t.guessed.is_none() {
+            t.cover = covers::cached(t).or(t.cover.take());
+        }
         if t.cover.is_none() {
             t.cover = covers::cached(t);
         }
@@ -798,6 +840,8 @@ struct SpotApp {
     scan_rx: Option<Receiver<ScanMsg>>,
     /// covers found online for songs that had none
     cover_rx: Option<Receiver<covers::Found>>,
+    /// tells when songs are added to the folders while spot is open
+    watch_rx: Option<(Vec<PathBuf>, Receiver<()>)>,
     scan_count: usize,
     seek_preview: Option<f32>,
     status: Option<(String, Instant)>,
@@ -869,6 +913,7 @@ impl SpotApp {
             search_keys: vec![],
             scan_rx: None,
             cover_rx: None,
+            watch_rx: None,
             scan_count: 0,
             seek_preview: None,
             status: None,
@@ -903,7 +948,7 @@ impl SpotApp {
         if app.audio.is_none() {
             app.toast("No audio output device found");
         }
-        app.start_scan();
+        app.start_scan(true);
         app
     }
 
@@ -970,16 +1015,28 @@ impl SpotApp {
         self.sorted = sorted;
     }
 
-    fn start_scan(&mut self) {
+    /// `fresh` reads every file again instead of only new and changed ones.
+    fn start_scan(&mut self, fresh: bool) {
         let (tx, rx) = channel();
         let folders = self.lib.folders.clone();
         let ctx = self.ctx.clone();
-        std::thread::spawn(move || scan(folders, tx, ctx));
+        if self.watch_rx.as_ref().map(|w| &w.0) != Some(&folders) {
+            let (wtx, wrx) = channel();
+            let (f, c) = (folders.clone(), ctx.clone());
+            std::thread::spawn(move || watch(f, wtx, c));
+            self.watch_rx = Some((folders.clone(), wrx));
+        }
+        let old = if fresh { HashMap::new() } else { self.lib.tracks.iter().map(|t| (t.path.clone(), t.clone())).collect() };
+        std::thread::spawn(move || scan(folders, old, tx, ctx));
         self.scan_rx = Some(rx);
         self.scan_count = 0;
     }
 
     fn poll_scan(&mut self) {
+        let changed = self.watch_rx.as_ref().is_some_and(|w| w.1.try_iter().count() > 0);
+        if changed {
+            self.start_scan(false);
+        }
         let mut done = None;
         if let Some(rx) = &self.scan_rx {
             while let Ok(m) = rx.try_recv() {
@@ -999,11 +1056,11 @@ impl SpotApp {
                 self.toast(format!("Library updated: {} songs", n));
             }
             self.cover_rx = None; // stops a search that's still running
-            let missing: Vec<Track> = self.lib.tracks.iter().filter(|t| t.cover.is_none()).cloned().collect();
-            if self.settings.find_covers && !missing.is_empty() {
+            let songs = self.lib.tracks.clone();
+            if self.settings.find_covers && !songs.is_empty() {
                 let (tx, rx) = channel();
                 let ctx = self.ctx.clone();
-                std::thread::spawn(move || covers::find_missing(missing, tx, || ctx.request_repaint()));
+                std::thread::spawn(move || covers::find_missing(songs, tx, || ctx.request_repaint()));
                 self.cover_rx = Some(rx);
             }
         }
@@ -1012,10 +1069,15 @@ impl SpotApp {
         }
         let found: Vec<covers::Found> = self.cover_rx.iter().flat_map(|rx| rx.try_iter()).collect();
         let mut changed = false;
-        for (path, uri) in found {
-            let Some(uri) = uri else { continue };
-            if let Some(t) = self.lib.tracks.iter_mut().find(|t| t.path == path) {
-                t.cover = Some(uri);
+        for f in found {
+            if let Some(t) = self.lib.tracks.iter_mut().find(|t| t.path == f.path) {
+                if t.title == f.title && t.artist == f.artist && t.cover == f.cover {
+                    continue;
+                }
+                if self.now.as_ref() == Some(&f.path) {
+                    self.shown_title = None; // show the new name in the window title
+                }
+                *t = f;
                 changed = true;
             }
         }
@@ -1332,17 +1394,17 @@ impl SpotApp {
                         self.lib.folders.push(dir);
                         self.dirty = true;
                     }
-                    self.start_scan();
+                    self.start_scan(false);
                 }
             }
             Action::RemoveFolder(i) => {
                 if i < self.lib.folders.len() {
                     self.lib.folders.remove(i);
                     self.dirty = true;
-                    self.start_scan();
+                    self.start_scan(false);
                 }
             }
-            Action::Rescan => self.start_scan(),
+            Action::Rescan => self.start_scan(true),
             Action::Reveal(ti) => {
                 let p = &self.lib.tracks[ti].path;
                 let _ = std::process::Command::new("explorer")

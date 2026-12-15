@@ -200,13 +200,14 @@ impl SpotApp {
                     }
                 });
 
-                section(ui, "Album covers", |ui| {
-                    row(ui, "Find missing covers", |ui| {
-                        ui.checkbox(&mut s.find_covers, "Look up the cover online when a song doesn't have one");
+                section(ui, "Covers and lyrics", |ui| {
+                    row(ui, "Find them for me", |ui| {
+                        ui.checkbox(&mut s.find_covers, "Look up covers, lyrics and missing song names online");
                     });
                     ui.label(
                         RichText::new(
-                            "Sends only the artist and title to Apple's public music search. Your music files aren't changed.",
+                            "Sends only a song's title and artist (or its file name) to Deezer, Apple's music search and LRCLIB. \
+                             Your music files aren't changed.",
                         )
                         .color(theme::subtle()),
                     );

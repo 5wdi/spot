@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 /// Where older versions kept the clips.
 pub fn old_clips_dir() -> PathBuf {
-    dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("spot").join("shared")
+    crate::paths::data_local_dir().unwrap_or_else(std::env::temp_dir).join("spot").join("shared")
 }
 
 /// Deletes the clips. Only touches files those versions made.
@@ -22,7 +22,7 @@ pub fn remove_old_clips() {
 }
 
 /// Lowercase letters and digits only, without "(feat. …)" and the like.
-fn norm(s: &str) -> String {
+pub fn norm(s: &str) -> String {
     let s = s.to_lowercase();
     let mut cut = s.len();
     for m in [" (", " [", " feat", " ft.", " - ", " & ", ", "] {

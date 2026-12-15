@@ -1,6 +1,6 @@
 //! The lyrics page. Words come from, in order: a .lrc file next to the song,
 //! the song file itself, what was found before, then LRCLIB (lrclib.net), a
-//! free lyrics library. Nothing is looked up until the page is opened.
+//! free lyrics library. covers.rs gets them ready in the background.
 
 use crate::{bold, shared, theme, SpotApp, Track};
 use eframe::egui::{self, vec2, Align, Color32, CursorIcon, FontId, Response, RichText, Sense, Ui};
@@ -33,7 +33,8 @@ type Found = Result<Option<Lyrics>, String>;
 
 #[derive(Default)]
 pub struct State {
-    path: Option<PathBuf>,
+    /// the song shown: its file and name (the name can be corrected later)
+    song: Option<(PathBuf, String, String)>,
     rx: Option<Receiver<Found>>,
     found: Option<Found>,
     shown_line: Option<usize>,
@@ -98,7 +99,7 @@ fn local(path: &Path) -> Option<Lyrics> {
 fn cache_file(t: &Track) -> PathBuf {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (t.title.to_lowercase(), t.artist.to_lowercase(), t.duration.round() as u32).hash(&mut h);
-    dirs::data_local_dir()
+    crate::paths::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("spot")
         .join("lyrics")
@@ -157,21 +158,66 @@ fn pick(hits: Vec<Hit>, t: &Track) -> Option<Lyrics> {
     (!l.is_empty()).then_some(l)
 }
 
-fn search(t: &Track) -> Found {
-    let artist = t.artist.split([';', '/']).next().unwrap_or("").trim();
-    let text = ureq::AgentBuilder::new()
+fn ask(title: &str, artist: Option<&str>) -> Result<Vec<Hit>, String> {
+    let req = ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(20))
         .user_agent("spot-music-player")
         .build()
         .get("https://lrclib.net/api/search")
-        .query("track_name", crate::covers::short_title(&t.title))
-        .query("artist_name", artist)
-        .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
-        .map_err(|e| e.to_string())?;
-    let hits: Vec<Hit> = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    Ok(pick(hits, t))
+        .query("track_name", title);
+    let req = match artist {
+        Some(a) => req.query("artist_name", a),
+        None => req,
+    };
+    let text = req.call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+fn search(t: &Track) -> Found {
+    let title = crate::covers::short_title(&t.title);
+    if crate::covers::known_artist(t) {
+        let artist = t.artist.split([';', '/']).next().unwrap_or("").trim();
+        if let Some(l) = pick(ask(title, Some(artist))?, t) {
+            return Ok(Some(l));
+        }
+    }
+    // someone else's recording has the same words when title and length match
+    let mut hits = ask(title, None)?;
+    hits.retain(|h| same_length(h, t));
+    let any = Track { artist: String::new(), ..t.clone() };
+    Ok(pick(hits, &any))
+}
+
+/// Saves the words ahead of time. Returns whether LRCLIB was asked.
+pub fn get_ready(t: &Track) -> Result<bool, String> {
+    let cache = cache_file(t);
+    let none = cache.with_extension("none");
+    let recent = std::fs::metadata(&none)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|m| m.elapsed().ok())
+        .is_some_and(|age| age < Duration::from_secs(7 * 24 * 3600));
+    if cache.exists() || recent || local(&t.path).is_some() {
+        return Ok(false);
+    }
+    if find(t)?.is_none() {
+        if let Some(dir) = cache.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&none, b"");
+    }
+    Ok(true)
+}
+
+/// "timed", "plain" or "none", for tests: never the words.
+#[cfg(test)]
+pub fn describe(t: &Track) -> &'static str {
+    match find(t) {
+        Ok(Some(l)) if !l.synced.is_empty() => "timed",
+        Ok(Some(_)) => "plain",
+        Ok(None) => "none",
+        Err(_) => "error",
+    }
 }
 
 fn find(t: &Track) -> Found {
@@ -181,9 +227,6 @@ fn find(t: &Track) -> Found {
     let cache = cache_file(t);
     if let Some(l) = std::fs::read(&cache).ok().and_then(|b| serde_json::from_slice(&b).ok()) {
         return Ok(Some(l));
-    }
-    if !crate::covers::known_artist(t) {
-        return Ok(None);
     }
     let found = search(t)?;
     if let Some(l) = &found {
@@ -239,14 +282,15 @@ impl SpotApp {
             message(ui, "Lyrics", "Play a song to see its lyrics here.");
             return;
         };
-        if self.lyrics.path.as_ref() != Some(&t.path) && self.loading.is_none() {
+        let key = (t.path.clone(), t.title.clone(), t.artist.clone());
+        if self.lyrics.song.as_ref() != Some(&key) && self.loading.is_none() {
             let (tx, rx) = channel();
             let (song, ctx) = (t.clone(), self.ctx.clone());
             std::thread::spawn(move || {
                 let _ = tx.send(find(&song));
                 ctx.request_repaint();
             });
-            self.lyrics = State { path: Some(t.path.clone()), rx: Some(rx), ..Default::default() };
+            self.lyrics = State { song: Some(key), rx: Some(rx), ..Default::default() };
         }
         if let Some(f) = self.lyrics.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.lyrics.found = Some(f);
@@ -337,7 +381,7 @@ mod tests {
     use super::*;
 
     fn track(title: &str, artist: &str, duration: f32) -> Track {
-        Track { path: "x.mp3".into(), title: title.into(), artist: artist.into(), album: String::new(), track_no: 0, duration, added: 0, cover: None }
+        Track { path: "x.mp3".into(), title: title.into(), artist: artist.into(), album: String::new(), track_no: 0, duration, added: 0, cover: None, guessed: None }
     }
 
     #[test]

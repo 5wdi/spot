@@ -131,7 +131,7 @@ impl Settings {
 }
 
 fn path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("spot").join("settings.json")
+    crate::paths::config_dir().unwrap_or_else(std::env::temp_dir).join("spot").join("settings.json")
 }
 
 pub fn load() -> Settings {

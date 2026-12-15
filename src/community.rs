@@ -44,7 +44,7 @@ impl Song {
     }
     /// Where this song is kept on this PC once downloaded.
     pub fn local_path(&self) -> PathBuf {
-        dirs::data_local_dir()
+        crate::paths::data_local_dir()
             .unwrap_or_else(std::env::temp_dir)
             .join("spot")
             .join("community")
@@ -223,7 +223,7 @@ pub fn check_admin(key: &str) -> Result<(), String> {
 }
 
 fn admin_path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("spot").join("admin.json")
+    crate::paths::config_dir().unwrap_or_else(std::env::temp_dir).join("spot").join("admin.json")
 }
 
 pub fn load_admin() -> Option<String> {
