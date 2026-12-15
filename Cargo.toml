@@ -1,6 +1,6 @@
 [package]
 name = "spot"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "spot - a fast desktop music player written in Rust"
 
@@ -27,4 +27,5 @@ winresource = "0.1"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-strip = true
+# keep function names (fully stripped builds look "obfuscated" to antivirus)
+strip = "debuginfo"

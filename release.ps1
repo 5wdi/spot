@@ -4,7 +4,8 @@
 #   .\release.ps1
 #
 # The website is the docs\ folder. Once it is on GitHub, this also pushes it.
-$ErrorActionPreference = "Stop"
+# cargo and git print progress on stderr, so check exit codes instead of stopping on it
+$ErrorActionPreference = "Continue"
 Set-Location $PSScriptRoot
 
 # build
@@ -27,6 +28,7 @@ if (Test-Path .git) {
   git add -A
   git commit -m "Release $($v.version)"
   git push
+  if ($LASTEXITCODE) { throw "push failed" }
   Write-Host "Pushed. The website updates in about a minute."
 } else {
   Write-Host "Website updated in docs\ (not on GitHub yet)."
