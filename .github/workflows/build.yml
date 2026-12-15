@@ -1,0 +1,33 @@
+# Builds spot.exe with Microsoft's tools from the public code in this
+# repository, and records which commit it came from. Started by release.ps1.
+name: Build spot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # no extra downloads needed to run spot on a fresh PC
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - run: cargo +stable-x86_64-pc-windows-msvc build --release --locked --target x86_64-pc-windows-msvc
+      - run: cargo +stable-x86_64-pc-windows-msvc test --release --locked --target x86_64-pc-windows-msvc
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: target/x86_64-pc-windows-msvc/release/spot.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spot
+          path: target/x86_64-pc-windows-msvc/release/spot.exe
+          if-no-files-found: error
+          retention-days: 14
