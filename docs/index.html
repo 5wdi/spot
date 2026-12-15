@@ -58,6 +58,12 @@ header .wrap{position:relative}
 @media(max-width:900px){nav a.l{display:none}}
 @media(max-width:700px){.imp{position:static;transform:none;margin-left:auto}.imp+nav{margin-left:0;gap:10px}.imp summary{padding:0 14px;font-size:14px}.imppanel{left:12px;right:12px;width:auto;transform:none;padding:16px}.imppanel li{grid-template-columns:30px minmax(0,1fr)}.pic{grid-column:1/-1}header .wrap{gap:10px}header nav .dl{display:none}}
 @media(max-width:400px){.brand span{display:none}}
+.dc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin:0 0 20px;padding:14px;border-radius:12px;background:var(--card)}
+.dc b{display:block}
+.dc span{color:var(--sub);font-size:14px;line-height:1.45}
+.dc a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.dc a:hover{background:#7c4df0}
+@media(max-width:700px){.dc{grid-template-columns:minmax(0,1fr)}}
 /* hero */
 .hero{min-height:calc(100vh - 68px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:40px}
 .hero h1{font:800 clamp(40px,6vw,76px)/1.02 "Inter Tight",sans-serif;margin:0 0 18px;letter-spacing:-.02em}
@@ -187,6 +193,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
   <details class="imp" id="imp">
     <summary>Import your music<svg class="ch" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
     <div class="imppanel">
+      <div class="dc">
+        <div><b>Join the spot Discord</b><span>Get help importing your music, hear about updates and talk about playlists.</span></div>
+        <a href="https://discord.gg/XvYNSy6KmQ" target="_blank" rel="noopener">Join Discord</a>
+      </div>
       <h3>Add your music folder to spot</h3>
       <p>It takes about a minute. Your songs stay on your PC.</p>
       <ol>
