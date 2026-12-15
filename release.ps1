@@ -14,13 +14,15 @@ $env:PATH = "$env:USERPROFILE\.cargo\bin;$(Join-Path $mg.FullName 'mingw64\bin')
 cargo build --release
 if ($LASTEXITCODE) { throw "build failed" }
 $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
-Copy-Item (Join-Path $target "release\spot.exe") .\spot.exe -Force
+$exe = Join-Path $target "release\spot.exe"
+# the copy in this folder is only for running it here; it can be open right now
+try { Copy-Item $exe .\spot.exe -Force -ErrorAction Stop } catch { Write-Host "spot is open, so .\spot.exe was left as it is." }
 
 # website: new exe, version info, logo
-Copy-Item .\spot.exe docs\spot.exe -Force
+Copy-Item $exe docs\spot.exe -Force -ErrorAction Stop
 Copy-Item assets\icon.png docs\icon.png -Force
 Copy-Item assets\logo.png docs\mark.png -Force
-$v = [ordered]@{ version = (Get-Date -Format "yyyy.M.d"); date = (Get-Date -Format "yyyy-MM-ddTHH:mm:ss"); mb = [math]::Round((Get-Item spot.exe).Length / 1MB, 1) }
+$v = [ordered]@{ version = (Get-Date -Format "yyyy.M.d"); date = (Get-Date -Format "yyyy-MM-ddTHH:mm:ss"); mb = [math]::Round((Get-Item docs\spot.exe).Length / 1MB, 1) }
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot "docs\version.json"), ($v | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
 
 # publish (only once the folder is a GitHub repository)
