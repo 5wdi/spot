@@ -2,10 +2,12 @@
 // Plays the music files on your computer (MP3, FLAC, WAV, OGG, M4A/AAC).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audio;
 mod community;
 mod covers;
 mod cui;
 mod discord;
+mod lyrics;
 mod m4a;
 mod settings_ui;
 mod shared;
@@ -17,12 +19,11 @@ use eframe::egui::{
 };
 use rand::seq::SliceRandom;
 use rand::Rng;
-use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
+use rodio::{Decoder, Sink, Source};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs::File;
 use std::hash::{Hash, Hasher};
-use std::io::BufReader;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -117,6 +118,7 @@ enum View {
     Community,
     Accept,
     Settings,
+    Lyrics,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -788,7 +790,7 @@ fn track_table(
 
 struct SpotApp {
     lib: Library,
-    audio: Option<(OutputStream, OutputStreamHandle)>,
+    audio: Option<audio::Output>,
     sink: Option<Sink>,
     now: Option<PathBuf>,
     paused: bool,
@@ -838,6 +840,7 @@ struct SpotApp {
     applied: Option<theme::Settings>,
     applied_font: String,
     presence: discord::Presence,
+    lyrics: lyrics::State,
 }
 
 impl SpotApp {
@@ -857,7 +860,7 @@ impl SpotApp {
         let (net_tx, net_rx) = channel();
         let mut app = Self {
             lib,
-            audio: OutputStream::try_default().ok(),
+            audio: audio::Output::open(),
             sink: None,
             now: None,
             paused: true,
@@ -902,6 +905,7 @@ impl SpotApp {
             up: None,
             applied_font: settings.font.clone(),
             presence: discord::Presence::start(),
+            lyrics: Default::default(),
             applied: Some(settings.clone()),
             settings,
         };
@@ -1093,7 +1097,7 @@ impl SpotApp {
         }
         self.loading = None;
         let vol = self.lib.volume.powi(2);
-        let Some((_, handle)) = &self.audio else {
+        let Some(output) = &self.audio else {
             self.toast("No audio output device found");
             return;
         };
@@ -1103,15 +1107,16 @@ impl SpotApp {
                 .and_then(|e| e.to_str())
                 .map(|e| e.to_ascii_lowercase())
                 .unwrap_or_default();
-            let sink = Sink::try_new(handle).map_err(|e| e.to_string())?;
+            // read the whole song first, so a busy disk or OneDrive can't make it skip
+            let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+            let sink = output.sink();
             sink.set_volume(vol);
             if ext == "m4a" || ext == "aac" || ext == "mp4" {
                 // M4A/AAC goes through spot's own reader
-                sink.append(m4a::M4aSource::open(&path)?);
+                sink.append(m4a::M4aSource::new(bytes, &ext)?);
             } else {
-                let f = File::open(&path).map_err(|e| e.to_string())?;
                 // a bad or unusual file must never crash spot: treat a decoder panic as an error
-                let src = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Decoder::new(BufReader::new(f))))
+                let src = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Decoder::new(Cursor::new(bytes))))
                     .map_err(|_| "this file couldn't be decoded".to_string())?
                     .map_err(|e| e.to_string())?;
                 sink.append(src.convert_samples::<f32>());
@@ -1585,6 +1590,17 @@ impl SpotApp {
         if mr.clicked() {
             acts.push(Action::ToggleMute);
         }
+
+        // ---- lyrics
+        let open = self.view == View::Lyrics;
+        let lc = pos2(vc.x - 44.0, cy);
+        let lr = icon_hit(ui, Rect::from_center_size(lc, vec2(48.0, 26.0)), "lyrics")
+            .on_hover_text(if open { "Close lyrics" } else { "Show lyrics" });
+        let col = if open { theme::accent() } else if lr.hovered() { theme::text() } else { theme::subtle() };
+        p.text(lc, Align2::CENTER_CENTER, "Lyrics", FontId::proportional(13.0), col);
+        if lr.clicked() {
+            acts.push(if open && !self.back.is_empty() { Action::Back } else { Action::Go(View::Lyrics) });
+        }
     }
 
     fn ui_topbar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -1858,6 +1874,7 @@ impl SpotApp {
             View::Community => self.ui_community(ui, acts),
             View::Accept => self.ui_accept(ui, acts),
             View::Settings => self.ui_settings(ui),
+            View::Lyrics => self.ui_lyrics(ui),
         }
     }
 }
@@ -2016,6 +2033,7 @@ fn window_icon() -> egui::IconData {
 }
 
 fn main() -> eframe::Result<()> {
+    audio::full_speed_in_background();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("spot")

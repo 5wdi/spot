@@ -35,7 +35,7 @@ struct Hit {
     artwork_url100: String,
 }
 
-fn known_artist(t: &Track) -> bool {
+pub fn known_artist(t: &Track) -> bool {
     !t.artist.trim().is_empty() && t.artist != "Unknown artist"
 }
 
@@ -96,7 +96,7 @@ fn best<'a>(hits: &'a [Hit], t: &Track) -> Option<&'a Hit> {
 }
 
 /// The song title without "(feat. …)", "- Remaster" and so on.
-fn short_title(t: &str) -> &str {
+pub fn short_title(t: &str) -> &str {
     let cut = [" (", " [", " - "].iter().filter_map(|m| t.find(m)).filter(|i| *i > 0).min();
     &t[..cut.unwrap_or(t.len())]
 }

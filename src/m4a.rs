@@ -2,8 +2,7 @@
 //! symphonia straight from the file. rodio's own decoder can't find the
 //! audio in these files because it doesn't tell symphonia the file's length.
 
-use std::fs::File;
-use std::path::Path;
+use std::io::Cursor;
 use std::time::Duration;
 use symphonia::core::audio::SampleBuffer;
 use symphonia::core::codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL};
@@ -24,13 +23,11 @@ pub struct M4aSource {
 }
 
 impl M4aSource {
-    pub fn open(path: &Path) -> Result<Self, String> {
-        let file = File::open(path).map_err(|e| e.to_string())?;
-        let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    /// `bytes` is the whole file, `ext` its extension.
+    pub fn new(bytes: Vec<u8>, ext: &str) -> Result<Self, String> {
+        let mss = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
         let mut hint = Hint::new();
-        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            hint.with_extension(ext);
-        }
+        hint.with_extension(ext);
         let probed = symphonia::default::get_probe()
             .format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default())
             .map_err(|e| e.to_string())?;
@@ -107,7 +104,7 @@ mod tests {
     #[test]
     fn decodes_preview() {
         let Ok(p) = std::env::var("SPOT_TEST_M4A") else { return };
-        let src = super::M4aSource::open(std::path::Path::new(&p)).expect("open");
+        let src = super::M4aSource::new(std::fs::read(p).expect("read"), "m4a").expect("open");
         let (ch, rate) = (src.channels, src.rate);
         let n = src.count();
         let secs = n as f32 / ch as f32 / rate as f32;
