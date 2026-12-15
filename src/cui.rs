@@ -43,7 +43,6 @@ impl SpotApp {
             duration: 0.0,
             added: 0,
             cover: None,
-            link: None,
         })
     }
 

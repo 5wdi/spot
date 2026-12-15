@@ -44,9 +44,6 @@ struct Track {
     /// Image URI for the album cover: "file://..." or "https://..."
     #[serde(default)]
     cover: Option<String>,
-    /// Official page for the full song (only on shared 30-second previews)
-    #[serde(default)]
-    link: Option<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -195,7 +192,6 @@ fn read_track(path: &Path) -> Track {
         duration: 0.0,
         added,
         cover: None,
-        link: None,
     };
     let mut picture: Option<Vec<u8>> = None;
     let clean = |o: Option<std::borrow::Cow<str>>| {
@@ -303,7 +299,6 @@ fn scan(folders: Vec<PathBuf>, tx: Sender<ScanMsg>, ctx: egui::Context) {
         t.title = s.title.clone();
         t.artist = s.artist.clone();
         t.album = s.album.clone();
-        t.link = Some(s.link.clone()).filter(|l| l.starts_with("https://"));
         t.cover = find_cover(&path, &t.album, std::fs::read(shared::cover_path(&s)).ok());
         out.push(t);
     }
@@ -767,12 +762,6 @@ fn track_table(
                     if ui.button("💿  Go to album").clicked() {
                         acts.push(Action::Go(View::Album(t.album.to_lowercase())));
                         ui.close_menu();
-                    }
-                    if let Some(link) = &t.link {
-                        if ui.button("🔗  Open full song").clicked() {
-                            ui.ctx().open_url(egui::OpenUrl::new_tab(link));
-                            ui.close_menu();
-                        }
                     }
                     if ui.button("📁  Show in folder").clicked() {
                         acts.push(Action::Reveal(ti));
@@ -1533,18 +1522,6 @@ impl SpotApp {
         }
         p.text(pos2(bar.left() - 10.0, bar.center().y), Align2::RIGHT_CENTER, fmt_time(shown * dur), FontId::proportional(12.0), theme::subtle());
         p.text(pos2(bar.right() + 10.0, bar.center().y), Align2::LEFT_CENTER, fmt_time(dur), FontId::proportional(12.0), theme::subtle());
-
-        // ---- "Open full song" for 30-second previews (above the volume)
-        if let Some(link) = self.now_info().and_then(|t| t.link) {
-            let r = Rect::from_min_size(pos2(full.right() - 162.0, full.top() + 4.0), vec2(138.0, 24.0));
-            let resp = icon_hit(ui, r, "open_full").on_hover_text("This is a 30-second preview. Hear the whole song on its official page.");
-            let col = if resp.hovered() { theme::text() } else { theme::accent() };
-            p.rect_stroke(r, 12.0, Stroke::new(1.0_f32, col));
-            p.text(r.center(), Align2::CENTER_CENTER, "Open full song", FontId::proportional(12.5), col);
-            if resp.clicked() {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(link));
-            }
-        }
 
         // ---- volume (right)
         let vb = Rect::from_min_size(pos2(full.right() - 140.0, cy - 7.0), vec2(116.0, 14.0));
