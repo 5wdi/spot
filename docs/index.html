@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>spot — your music, your way</title>
+<title>spot (beta) — your music, your way</title>
 <meta name="description" content="spot is a fast, free music player for Windows, written in Rust. Try it right in your browser, then download it.">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,6 +44,9 @@ nav a:hover{color:var(--ink)}
 .ghost{border:1px solid var(--line);border-radius:999px;padding:12px 22px;text-decoration:none;font-weight:600;background:rgba(255,255,255,.03)}
 .ghost:hover{border-color:var(--acc)}
 .meta{margin-top:16px;color:var(--sub);font-size:14px}
+.beta{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(196,181,253,.45);background:rgba(139,92,246,.14);color:var(--acc2);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;margin-bottom:18px}
+.beta b{background:var(--acc);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;letter-spacing:.04em}
+.betanote{max-width:620px;margin:22px auto 0;padding:14px 18px;border-radius:14px;border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.1);color:var(--ink);font-size:15px}
 .logo3d{position:relative;aspect-ratio:1;max-width:520px;width:100%;justify-self:center;perspective:900px}
 .logo3d .card{position:absolute;inset:8%;border-radius:22%;background:#000 url(logo.png) center/cover;box-shadow:0 40px 120px rgba(139,92,246,.35),0 0 0 1px rgba(255,255,255,.08) inset;transform-style:preserve-3d;transition:transform .2s ease-out}
 .logo3d .card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--mx,30%) var(--my,20%),rgba(255,255,255,.28),transparent 45%);mix-blend-mode:screen}
@@ -157,7 +160,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 <canvas id="fx"></canvas>
 
 <header><div class="wrap">
-  <a class="brand" href="#top"><img src="icon.png" alt="">spot</a>
+  <a class="brand" href="#top"><img src="icon.png" alt="">spot<span style="font:700 11px Inter,sans-serif;color:var(--acc2);border:1px solid rgba(196,181,253,.45);border-radius:999px;padding:2px 8px;margin-left:2px">beta</span></a>
   <nav>
     <a class="l" href="#try">Try it</a>
     <a class="l" href="#features">Features</a>
@@ -169,6 +172,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 <main id="top">
 <div class="wrap hero">
   <div>
+    <div class="beta"><b>BETA</b>spot is still in beta, so you might run into some bugs.</div>
     <h1>Your music.<br><span class="s">spot</span> plays it.</h1>
     <p>A fast, free music player for Windows, built in Rust. Your songs with their real album covers, playlists, a community to share music, and themes to make it yours.</p>
     <div class="cta">
@@ -231,6 +235,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
   <p class="lead" style="margin-inline:auto">Always the newest version. When spot updates, this button does too.</p>
   <a class="dl" data-dl href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Download spot.exe</a>
   <div class="meta" id="ver2">For Windows 10 and 11</div>
+  <div class="betanote"><b>This is a beta.</b> spot is still being worked on, so there are still some bugs. New versions come out here, so check back for fixes.</div>
   <div class="steps">
     <div><b>1.</b> Download spot.exe and open it. No installer needed.</div>
     <div><b>2.</b> If Windows shows "Windows protected your PC", click More info, then Run anyway.</div>

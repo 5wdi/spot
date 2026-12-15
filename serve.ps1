@@ -8,7 +8,7 @@ while ($l.IsListening) {
   $f = Join-Path $root $p
   if ((Test-Path $f -PathType Leaf) -and ([IO.Path]::GetFullPath($f).StartsWith($root))) {
     $b = [IO.File]::ReadAllBytes($f); $t = $types[[IO.Path]::GetExtension($f)]; if ($t) { $c.Response.ContentType = $t }
-    $c.Response.OutputStream.Write($b, 0, $b.Length)
+    $c.Response.ContentLength64 = $b.Length; if ($c.Request.HttpMethod -ne "HEAD") { try { $c.Response.OutputStream.Write($b, 0, $b.Length) } catch {} }
   } else { $c.Response.StatusCode = 404 }
   $c.Response.Close()
 }
