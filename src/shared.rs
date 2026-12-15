@@ -22,6 +22,9 @@ pub struct Song {
     pub preview: String,
     /// link to the cover image (JPEG or PNG)
     pub cover: String,
+    /// page where the full song can be heard officially
+    #[serde(default)]
+    pub link: String,
 }
 
 pub fn dir() -> PathBuf {
