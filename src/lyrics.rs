@@ -3,7 +3,7 @@
 //! free lyrics library. Nothing is looked up until the page is opened.
 
 use crate::{bold, shared, theme, SpotApp, Track};
-use eframe::egui::{self, vec2, Align, CursorIcon, FontId, RichText, Sense, Ui};
+use eframe::egui::{self, vec2, Align, Color32, CursorIcon, FontId, Response, RichText, Sense, Ui};
 use lofty::file::TaggedFileExt;
 use lofty::tag::ItemKey;
 use serde::{Deserialize, Serialize};
@@ -206,6 +206,33 @@ fn message(ui: &mut Ui, title: &str, text: &str) {
     });
 }
 
+/// Room around the words, so the glow isn't cut off at the edge.
+const GLOW_ROOM: f32 = 16.0;
+
+/// One clickable line; the one being sung gets a soft glow that fades in.
+fn glow_line(ui: &mut Ui, i: usize, words: &str, font: FontId, color: Color32, now: bool) -> Response {
+    let glow = ui.ctx().animate_bool_with_time(ui.id().with(("glow", i)), now, 0.35);
+    let width = (ui.available_width() - GLOW_ROOM * 2.0).max(50.0);
+    let galley = ui.painter().layout(words.to_string(), font, color, width);
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), galley.size().y), Sense::click());
+    if !ui.is_rect_visible(rect.expand(GLOW_ROOM)) {
+        return resp;
+    }
+    let at = rect.min + vec2(GLOW_ROOM, 0.0);
+    if now && glow > 0.0 {
+        // faint copies of the words in rings around them add up to a blur
+        for (radius, strength) in [(2.0_f32, 0.07_f32), (4.5, 0.045), (7.5, 0.028), (11.0, 0.016)] {
+            let tint = theme::accent().gamma_multiply(strength * glow);
+            for step in 0..16 {
+                let a = step as f32 / 16.0 * std::f32::consts::TAU;
+                ui.painter().galley_with_override_text_color(at + vec2(a.cos(), a.sin()) * radius, galley.clone(), tint);
+            }
+        }
+    }
+    ui.painter().galley(at, galley, color);
+    resp
+}
+
 impl SpotApp {
     pub(crate) fn ui_lyrics(&mut self, ui: &mut Ui) {
         let Some(t) = self.now_info() else {
@@ -273,9 +300,7 @@ impl SpotApp {
                         };
                         let words = if line.is_empty() { "♪" } else { line };
                         let font = if now { bold(24.0) } else { FontId::proportional(21.0) };
-                        let r = ui
-                            .add(egui::Label::new(RichText::new(words).font(font).color(color)).selectable(false).sense(Sense::click()))
-                            .on_hover_cursor(CursorIcon::PointingHand);
+                        let r = glow_line(ui, i, words, font, color, now).on_hover_cursor(CursorIcon::PointingHand);
                         if now && moved {
                             r.scroll_to_me(Some(Align::Center));
                         }

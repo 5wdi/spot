@@ -3583,7 +3583,7 @@ dependencies = [
 
 [[package]]
 name = "spot"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "dirs",
  "discord-rich-presence",
