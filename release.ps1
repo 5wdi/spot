@@ -23,9 +23,6 @@ Copy-Item assets\logo.png docs\mark.png -Force
 $v = [ordered]@{ version = (Get-Date -Format "yyyy.M.d"); date = (Get-Date -Format "yyyy-MM-ddTHH:mm:ss"); mb = [math]::Round((Get-Item spot.exe).Length / 1MB, 1) }
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot "docs\version.json"), ($v | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
 
-# put every song from your library in the list built into everyone's spot
-try { & (Join-Path $PSScriptRoot "songs.ps1") } catch { Write-Host "Shared songs not updated: $_" }
-
 # publish (only once the folder is a GitHub repository)
 if (Test-Path .git) {
   git add -A

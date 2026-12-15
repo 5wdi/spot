@@ -303,19 +303,7 @@ fn scan(folders: Vec<PathBuf>, tx: Sender<ScanMsg>, ctx: egui::Context) {
             t.cover = covers::cached(t);
         }
     }
-    // spot's shared songs, unless this library already has the song
-    for s in shared::sync() {
-        if out.iter().any(|t| shared::same_song(&t.title, &t.artist, &s.title, &s.artist)) {
-            continue;
-        }
-        let path = shared::audio_path(&s);
-        let mut t = read_track(&path);
-        t.title = s.title.clone();
-        t.artist = s.artist.clone();
-        t.album = s.album.clone();
-        t.cover = find_cover(&path, &t.album, std::fs::read(shared::cover_path(&s)).ok());
-        out.push(t);
-    }
+    shared::remove_old_clips();
     let _ = tx.send(ScanMsg::Done(out));
     ctx.request_repaint();
 }
@@ -850,6 +838,8 @@ impl SpotApp {
         theme::apply(&cc.egui_ctx, &settings);
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let (mut lib, first_run) = load_library();
+        let clips = shared::old_clips_dir();
+        lib.tracks.retain(|t| !t.path.starts_with(&clips));
         if first_run {
             if let Some(music) = dirs::audio_dir() {
                 if music.exists() {
@@ -981,7 +971,6 @@ impl SpotApp {
     }
 
     fn start_scan(&mut self) {
-        // runs even with no folders, so everyone gets spot's shared songs
         let (tx, rx) = channel();
         let folders = self.lib.folders.clone();
         let ctx = self.ctx.clone();
@@ -1006,7 +995,9 @@ impl SpotApp {
             self.lib.tracks = tracks;
             self.rebuild();
             self.dirty = true;
-            self.toast(format!("Library updated: {} songs", n));
+            if n > 0 {
+                self.toast(format!("Library updated: {} songs", n));
+            }
             self.cover_rx = None; // stops a search that's still running
             let missing: Vec<Track> = self.lib.tracks.iter().filter(|t| t.cover.is_none()).cloned().collect();
             if self.settings.find_covers && !missing.is_empty() {
