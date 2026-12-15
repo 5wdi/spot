@@ -301,6 +301,13 @@
         "cover":  "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/49/3d/ab/493dab54-f920-9043-6181-80993b8116c9/19UMGIM53909.rgb.jpg/600x600bb.jpg"
     },
     {
+        "title":  "Old Town Road (feat. Billy Ray Cyrus) - Remix",
+        "artist":  "Lil Nas X/Billy Ray Cyrus",
+        "album":  "7",
+        "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ee/e5/52/eee552db-9d3b-f6c6-29a0-e333de97afa1/mzaf_10960271056567696079.plus.aac.p.m4a",
+        "cover":  "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/07/d4/c3/07d4c33e-b793-d78f-bb1b-52f1e224da88/886447788264.jpg/600x600bb.jpg"
+    },
+    {
         "title":  "Therefore I Am",
         "artist":  "Billie Eilish",
         "album":  "Happier Than Ever",
@@ -327,5 +334,12 @@
         "album":  "The Very Best of Fleetwood Mac (Remastered)",
         "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/39/fc/d1/39fcd180-ce95-b190-5cc5-5fd90005bc3c/mzaf_12371363768704947739.plus.aac.p.m4a",
         "cover":  "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/7d/5b/04/7d5b0401-b944-b628-8eb2-d0cb49fb6ca5/603497925599.jpg/600x600bb.jpg"
+    },
+    {
+        "title":  "Upside Down",
+        "artist":  "JVKE",
+        "album":  "Upside Down - Single",
+        "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9b/99/5b/9b995b98-8761-31e4-7489-985d6f2fbe85/mzaf_5714591490065863628.plus.aac.p.m4a",
+        "cover":  "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/8e/c2/f0/8ec2f0cf-ea75-cd59-a14c-259632c0c31e/193436230483_01_img001.jpg/600x600bb.jpg"
     }
 ]
