@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spot — your music, your way</title>
+<meta name="description" content="spot is a fast, free music player for Windows, written in Rust. Try it right in your browser, then download it.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Inter+Tight:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060608;--bg2:#0d0d12;--panel:#14141b;--card:#1c1c25;--ink:#f2f2f5;--sub:#9a9aa8;--line:#2a2a35;--acc:#8b5cf6;--acc2:#c4b5fd;--chrome:linear-gradient(180deg,#fff 0%,#d9d9e0 30%,#6d6d78 52%,#f4f4f8 70%,#9a9aa6 100%)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+header,main,footer{position:relative;z-index:1}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+
+/* nav */
+header{position:sticky;top:0;z-index:20;background:rgba(6,6,8,.72);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+header .wrap{display:flex;align-items:center;gap:20px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 22px "Inter Tight",sans-serif}
+.brand img{width:34px;height:34px;border-radius:9px}
+nav{display:flex;gap:22px;margin-left:auto;align-items:center}
+nav a{text-decoration:none;color:var(--sub);font-weight:500}
+nav a:hover{color:var(--ink)}
+.dl{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:12px 22px;font-weight:700;text-decoration:none;background:var(--ink);color:#08080a;position:relative;overflow:hidden;transition:transform .15s}
+.dl:hover{transform:translateY(-2px) scale(1.03)}
+.dl::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(139,92,246,.45) 50%,transparent 70%);transform:translateX(-100%);animation:shine 3.2s infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+#snd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center}
+@media(max-width:700px){nav a.l{display:none}}
+
+/* hero */
+.hero{min-height:calc(100vh - 68px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:40px}
+.hero h1{font:800 clamp(40px,6vw,76px)/1.02 "Inter Tight",sans-serif;margin:0 0 18px;letter-spacing:-.02em}
+.hero h1 .s{font-family:"UnifrakturCook",serif;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(196,181,253,.25))}
+.hero p{color:var(--sub);font-size:clamp(17px,1.6vw,20px);max-width:34em;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ghost{border:1px solid var(--line);border-radius:999px;padding:12px 22px;text-decoration:none;font-weight:600;background:rgba(255,255,255,.03)}
+.ghost:hover{border-color:var(--acc)}
+.meta{margin-top:16px;color:var(--sub);font-size:14px}
+.logo3d{position:relative;aspect-ratio:1;max-width:520px;width:100%;justify-self:center;perspective:900px}
+.logo3d .card{position:absolute;inset:8%;border-radius:22%;background:#000 url(logo.png) center/cover;box-shadow:0 40px 120px rgba(139,92,246,.35),0 0 0 1px rgba(255,255,255,.08) inset;transform-style:preserve-3d;transition:transform .2s ease-out}
+.logo3d .card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--mx,30%) var(--my,20%),rgba(255,255,255,.28),transparent 45%);mix-blend-mode:screen}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,181,253,.18);animation:spin 30s linear infinite}
+.ring:nth-child(2){inset:-6%;border-style:dashed;animation-duration:50s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:860px){.hero{grid-template-columns:1fr;min-height:0}.logo3d{max-width:340px;order:-1}}
+
+/* sections */
+section{padding-block:clamp(48px,8vw,110px)}
+h2{font:800 clamp(32px,4vw,52px)/1.05 "Inter Tight",sans-serif;margin:0 0 12px;letter-spacing:-.015em}
+.lead{color:var(--sub);font-size:18px;max-width:40em;margin:0 0 32px}
+
+/* demo app */
+.app{border-radius:18px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 50px 140px rgba(0,0,0,.6),0 0 80px rgba(139,92,246,.12);overflow:hidden;display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:640px;position:relative;font-size:15px}
+.bar{grid-column:1/-1;height:28px;background:#1b1b1f;display:flex;align-items:center;gap:8px;padding-inline:12px;font-size:12px;color:var(--sub)}
+.bar img{width:14px;height:14px;border-radius:3px}
+.app{grid-template-rows:28px minmax(0,1fr) 84px}
+.side{background:var(--panel);margin:8px 0 0 8px;border-radius:12px;padding:16px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.side .bn{display:flex;align-items:center;gap:8px;font:800 20px "Inter Tight",sans-serif;padding:0 8px 14px}
+.side .bn img{width:24px;filter:brightness(1.3)}
+.nv{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;border:0;background:transparent;text-align:left;color:var(--sub);font-weight:600;min-height:40px}
+.nv:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.nv.on{color:var(--ink);background:var(--card)}
+.nv svg{width:18px;height:18px;flex:none}
+.side small{color:var(--sub);padding:14px 12px 4px;font-weight:700;font-size:12px}
+.main{margin:8px 8px 0;border-radius:12px;background:linear-gradient(180deg,var(--tint,#241a3d) 0,var(--panel) 300px);overflow:auto;padding:22px 26px;transition:background .6s}
+.main h3{font:800 30px "Inter Tight",sans-serif;margin:4px 0 16px}
+.main h4{font:700 20px "Inter Tight",sans-serif;margin:24px 0 12px}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qk{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:0;border-radius:8px;overflow:hidden;font-weight:700;text-align:left;padding:0;min-height:56px}
+.qk:hover{background:rgba(255,255,255,.11)}
+.qk canvas,.qk i{width:56px;height:56px;flex:none;display:grid;place-items:center;font-style:normal;background:var(--acc)}
+.albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.al{background:transparent;border:0;padding:12px;border-radius:10px;text-align:left;position:relative}
+.al:hover{background:var(--card)}
+.al img{width:100%;aspect-ratio:1;border-radius:6px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.al b{display:block;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al span{color:var(--sub);font-size:13px}
+.al .pb{position:absolute;right:20px;top:calc(100% - 92px);width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center;opacity:0;transform:translateY(8px);transition:.2s;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.al:hover .pb{opacity:1;transform:none}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:32px 44px minmax(0,1fr) 60px 40px;gap:12px;align-items:center;padding:6px 10px;border-radius:6px;border:0;background:transparent;text-align:left;color:var(--ink);min-height:56px}
+.row:hover{background:rgba(255,255,255,.06)}
+.row.on .t{color:var(--acc2)}
+.row img{width:44px;height:44px;border-radius:4px;object-fit:cover}
+.row .n,.row .d{color:var(--sub);font-size:13px;text-align:right}
+.row .a{color:var(--sub);font-size:13px;display:block}
+.row .t{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrt{border:0;background:none;color:var(--sub);font-size:18px;padding:6px}
+.hrt.on{color:var(--acc2)}
+.srch{width:100%;max-width:380px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.empty{color:var(--sub);padding:30px 0}
+.comm{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.cc{background:var(--card);border-radius:10px;padding:16px}
+.cc b{display:block}.cc span{color:var(--sub);font-size:13px}
+.player{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);align-items:center;padding:0 16px;gap:12px;position:relative}
+#viz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.np{display:flex;align-items:center;gap:12px;position:relative}
+.np img{width:52px;height:52px;border-radius:6px;flex:none;transition:transform .1s}
+.np b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np span{color:var(--sub);font-size:13px}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.btns{display:flex;align-items:center;gap:18px}
+.ib{border:0;background:none;width:36px;height:36px;display:grid;place-items:center;color:var(--sub);border-radius:50%}
+.ib:hover{color:var(--ink)}
+.ib.on{color:var(--acc2)}
+.pp{width:40px;height:40px;background:var(--ink);color:#000;border-radius:50%;border:0;display:grid;place-items:center;transition:transform .1s}
+.pp:hover{transform:scale(1.07)}
+.prog{display:flex;align-items:center;gap:10px;width:100%;font-size:12px;color:var(--sub)}
+input[type=range]{flex:1;accent-color:var(--acc);height:20px}
+.vol{display:flex;justify-content:flex-end;align-items:center;gap:8px;position:relative}
+.vol input{max-width:120px}
+.lock{position:absolute;inset:28px 0 0;background:rgba(6,6,8,.7);backdrop-filter:blur(10px);display:none;place-items:center;z-index:5;padding:20px}
+.lock.show{display:grid;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+.lock div{max-width:440px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px}
+.lock img{width:72px;border-radius:16px;margin-bottom:12px}
+.lock h5{font:800 26px "Inter Tight",sans-serif;margin:0 0 8px}
+.lock p{color:var(--sub);margin:0 0 20px}
+.lock .x{display:block;margin:14px auto 0;background:none;border:0;color:var(--sub);text-decoration:underline}
+.note{color:var(--sub);font-size:13px;margin-top:12px}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:28px auto minmax(0,1fr) 84px;height:680px}.side{flex-direction:row;margin:8px 8px 0;padding:6px;overflow-x:auto;justify-content:space-between}.main{margin-top:8px}.albums{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.side .bn,.side small,.side .pl{display:none}.nv{flex:none}.nv span{display:none}.player{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}.vol{display:none}.np{grid-column:1/-1;display:none}.row{grid-template-columns:44px minmax(0,1fr) 40px}.row .n,.row .d{display:none}.main{padding:16px}}
+
+/* features */
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.ft{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px;transition:transform .25s,border-color .25s;position:relative;overflow:hidden}
+.ft:hover{transform:translateY(-4px);border-color:rgba(139,92,246,.6)}
+.ft::before{content:"";position:absolute;width:220px;height:220px;left:var(--x,50%);top:var(--y,50%);transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(139,92,246,.25),transparent 70%);opacity:0;transition:opacity .25s}
+.ft:hover::before{opacity:1}
+.ft svg{width:30px;height:30px;color:var(--acc2)}
+.ft h3{font:700 20px "Inter Tight",sans-serif;margin:14px 0 6px}
+.ft p{color:var(--sub);margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin-top:40px}
+.st b{display:block;font:800 clamp(36px,5vw,56px)/1 "Inter Tight",sans-serif;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+.st span{color:var(--sub)}
+
+/* download band */
+.get{background:radial-gradient(ellipse at 50% 0,rgba(139,92,246,.35),transparent 60%),var(--bg2);border-block:1px solid var(--line);text-align:center}
+.get img{width:110px;border-radius:24px;box-shadow:0 20px 60px rgba(139,92,246,.4);margin-bottom:20px}
+.get .dl{font-size:18px;padding:16px 30px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:44px auto 0;max-width:900px;text-align:left}
+.steps div{background:var(--panel);border-radius:14px;padding:20px;border:1px solid var(--line)}
+.steps b{color:var(--acc2)}
+footer{padding-block:36px;color:var(--sub);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+
+<header><div class="wrap">
+  <a class="brand" href="#top"><img src="icon.png" alt="">spot</a>
+  <nav>
+    <a class="l" href="#try">Try it</a>
+    <a class="l" href="#features">Features</a>
+    <button id="snd" aria-label="Sound effects on or off" title="Sound effects"></button>
+    <a class="dl" data-dl href="#download">Download</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<div class="wrap hero">
+  <div>
+    <h1>Your music.<br><span class="s">spot</span> plays it.</h1>
+    <p>A fast, free music player for Windows, built in Rust. Your songs with their real album covers, playlists, a community to share music, and themes to make it yours.</p>
+    <div class="cta">
+      <a class="dl" data-dl href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Download for Windows</a>
+      <a class="ghost" href="#try">Try it in your browser</a>
+    </div>
+    <div class="meta" id="ver">Free · Windows 10 and 11 · about 10 MB</div>
+  </div>
+  <div class="logo3d" id="logo3d"><div class="ring"></div><div class="ring"></div><div class="card" id="lcard"></div></div>
+</div>
+
+<section id="try"><div class="wrap">
+  <h2>Try spot right here</h2>
+  <p class="lead">This is spot running in your browser, with songs from the app. Play one, like it, search, open an album. Hit Settings to see what the full app adds.</p>
+
+  <div class="app" id="app">
+    <div class="bar"><img src="icon.png" alt="">spot</div>
+    <aside class="side" id="side"></aside>
+    <div class="main" id="main"></div>
+    <div class="player">
+      <canvas id="viz"></canvas>
+      <div class="np" id="np"></div>
+      <div class="ctl">
+        <div class="btns">
+          <button class="ib" id="shuf" aria-label="Shuffle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+          <button class="ib" id="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button class="pp" id="pp" aria-label="Play"></button>
+          <button class="ib" id="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          <button class="ib" id="rep" aria-label="Repeat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+        </div>
+        <div class="prog"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position"><span id="dur">0:00</span></div>
+      </div>
+      <div class="vol"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9z"/></svg><input type="range" id="vol" min="0" max="100" value="70" aria-label="Volume"></div>
+    </div>
+    <div class="lock" id="lock"><div>
+      <img src="icon.png" alt="">
+      <h5>Download to see more</h5>
+      <p>Settings are in the full app: 15 themes, your own colors, fonts, text size, layout, tabs, and showing your song on Discord.</p>
+      <a class="dl" data-dl href="#download">Download spot</a>
+      <button class="x" id="lockx">Keep trying the demo</button>
+    </div></div>
+  </div>
+  <p class="note">The demo plays 30-second previews. The full app plays whole songs from your PC.</p>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2>Everything a music app should be</h2>
+  <p class="lead">No account, no ads, no waiting. Open it and your music is there.</p>
+  <div class="feats" id="feats"></div>
+  <div class="stats">
+    <div class="st"><b>15</b><span>color themes, plus your own</span></div>
+    <div class="st"><b>~1%</b><span>CPU when idle</span></div>
+    <div class="st"><b>10 MB</b><span>one small .exe</span></div>
+  </div>
+</div></section>
+
+<section class="get" id="download"><div class="wrap">
+  <img src="icon.png" alt="spot logo">
+  <h2>Get spot</h2>
+  <p class="lead" style="margin-inline:auto">Always the newest version. When spot updates, this button does too.</p>
+  <a class="dl" data-dl href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Download spot.exe</a>
+  <div class="meta" id="ver2">For Windows 10 and 11</div>
+  <div class="steps">
+    <div><b>1.</b> Download spot.exe and open it. No installer needed.</div>
+    <div><b>2.</b> If Windows shows "Windows protected your PC", click More info, then Run anyway.</div>
+    <div><b>3.</b> spot finds the music in your Music folder. Add more folders any time.</div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>spot · made in Rust</span><span id="yr"></span></div></footer>
+
+<script>
+{
+// ---------- download: spot.exe sits next to this page; release.ps1 replaces it and writes version.json
+for (const a of document.querySelectorAll("[data-dl]")) { a.href = "spot.exe"; a.setAttribute("download", "spot.exe"); }
+fetch("version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j) return;
+  const d = new Date(j.date).toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
+  const t = `Version ${j.version} · updated ${d} · ${j.mb} MB`;
+  document.getElementById("ver").textContent = t;
+  document.getElementById("ver2").textContent = t;
+}).catch(() => {});
+document.getElementById("yr").textContent = new Date().getFullYear();
+
+// ---------- sound effects (made live, no files)
+let AC = null, master = null, sfxOn = true;
+try { sfxOn = localStorage.getItem("spot-sfx") !== "0"; } catch (e) {}
+const ac = () => {
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); }
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+};
+const tone = (f, t0, dur, type = "sine", vol = .12, f2) => {
+  const c = ac(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+};
+const SFX = {
+  hover: () => tone(1800, 0, .05, "sine", .025),
+  click: () => { tone(1300, 0, .06, "sine", .08, 1000); tone(2600, 0, .04, "triangle", .02); },
+  page: () => { tone(620, 0, .12, "sine", .07, 760); tone(930, .06, .14, "sine", .06); },
+  like: () => [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * .06, .3, "sine", .07)),
+  unlike: () => tone(740, 0, .18, "sine", .07, 440),
+  play: () => { tone(523, 0, .14, "sine", .08); tone(784, .05, .18, "sine", .07); },
+  pause: () => { tone(784, 0, .14, "sine", .07); tone(523, .05, .18, "sine", .07); },
+  lock: () => { tone(330, 0, .25, "triangle", .07, 220); tone(660, .08, .3, "sine", .05); },
+  dl: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .05, .4, "sine", .06)),
+};
+const sfx = k => { if (sfxOn) try { SFX[k](); } catch (e) {} };
+const snd = document.getElementById("snd");
+const drawSnd = () => { snd.innerHTML = sfxOn
+  ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>'
+  : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>'; };
+drawSnd();
+snd.onclick = () => { sfxOn = !sfxOn; try { localStorage.setItem("spot-sfx", sfxOn ? "1" : "0"); } catch (e) {} drawSnd(); sfx("click"); };
+document.addEventListener("pointerover", e => { const b = e.target.closest("button,a"); if (b && b !== document.__lastHover) { document.__lastHover = b; sfx("hover"); } });
+for (const a of document.querySelectorAll("[data-dl]")) a.addEventListener("click", e => { sfx("dl"); burst(e.clientX, e.clientY, 40); });
+
+// ---------- background particles + click bursts
+const fx = document.getElementById("fx"), g = fx.getContext("2d");
+let W = 0, H = 0, dpr = 1, mouse = {x: -999, y: -999};
+const stars = [], parts = [];
+const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; fx.width = W * dpr; fx.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+size(); addEventListener("resize", size);
+for (let i = 0; i < 90; i++) stars.push({x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, p: Math.random() * 6});
+addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+const burst = (x, y, n = 18, col) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5; parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 1, c: col || (Math.random() < .5 ? "196,181,253" : "255,255,255"), r: 1 + Math.random() * 2.5}); } };
+const hearts = (x, y) => { for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, s = 2 + Math.random() * 4; parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 1, heart: 1, r: 10 + Math.random() * 10, c: Math.random() < .5 ? "255,110,160" : "196,181,253"}); } };
+addEventListener("pointerdown", e => burst(e.clientX, e.clientY, 10));
+let level = 0;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const frame = t => {
+  g.clearRect(0, 0, W, H);
+  const sy = scrollY;
+  // glow following the mouse
+  if (mouse.x > -500) { const gr = g.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 380); gr.addColorStop(0, `rgba(139,92,246,${.10 + level * .12})`); gr.addColorStop(1, "rgba(139,92,246,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  for (const s of stars) {
+    const x = s.x * W, y = ((s.y * H * 1.6 - sy * s.z * .3) % (H * 1.6) + H * 1.6) % (H * 1.6) - H * .3;
+    const tw = .4 + .6 * Math.abs(Math.sin(t / 900 + s.p));
+    g.fillStyle = `rgba(255,255,255,${tw * s.z * .7})`;
+    g.beginPath(); g.arc(x, y, s.z * (1.1 + level * 1.4), 0, 7); g.fill();
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 + (p.heart ? -.05 : .08); p.l -= p.heart ? .014 : .025;
+    if (p.l <= 0) { parts.splice(i, 1); continue; }
+    if (p.heart) { g.font = `${p.r}px sans-serif`; g.fillStyle = `rgba(${p.c},${p.l})`; g.fillText("♥", p.x, p.y); }
+    else { g.fillStyle = `rgba(${p.c},${p.l})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+  }
+  if (!reduce) requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+
+// ---------- tilting chrome logo
+const l3 = document.getElementById("logo3d"), lc = document.getElementById("lcard");
+l3.addEventListener("pointermove", e => { const r = l3.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  lc.style.transform = `rotateY(${(x - .5) * 22}deg) rotateX(${(.5 - y) * 22}deg)`; lc.style.setProperty("--mx", x * 100 + "%"); lc.style.setProperty("--my", y * 100 + "%"); });
+l3.addEventListener("pointerleave", () => lc.style.transform = "");
+
+// ---------- feature cards
+const I = {
+  note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  img: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  list: '<path d="M3 6h13M3 12h13M3 18h9M19 14v7M16 18h6"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  brush: '<path d="M9.06 11.9 17 4l3 3-7.9 7.94M7 14c-2 0-3 1.5-3 3 0 1.3-1 2-2 2 1 1.5 3 2 4.5 2 2.5 0 4.5-2 4.5-4.5 0-1.4-1.6-2.5-4-2.5z"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>',
+  bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  key: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+};
+const F = [
+  ["bolt", "Fast and light", "Written in Rust. Opens instantly and barely uses your PC while it plays."],
+  ["note", "Plays your music", "MP3, M4A, FLAC, WAV and OGG from your Music folder or any folder you add."],
+  ["img", "Real album covers", "Covers show for every album, on your albums page and in the player."],
+  ["list", "Playlists and likes", "Make playlists, like songs, shuffle, repeat, and play next."],
+  ["globe", "Community", "Upload songs you made. Approved songs can be played by everyone."],
+  ["brush", "Make it yours", "15 themes, your own colors, fonts, text size, layout, and tab order."],
+  ["chat", "Shows on Discord", "Your profile shows Listening to spot, with the song you're playing."],
+  ["key", "Keyboard friendly", "Space to play or pause, Ctrl+F to search."],
+];
+const feats = document.getElementById("feats");
+feats.innerHTML = F.map(([i, h, p]) => `<div class="ft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[i]}</svg><h3>${h}</h3><p>${p}</p></div>`).join("");
+feats.addEventListener("pointermove", e => { const c = e.target.closest(".ft"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--x", e.clientX - r.left + "px"); c.style.setProperty("--y", e.clientY - r.top + "px"); });
+
+// ---------- demo songs: the songs in spot (covers saved in covers/), playing 30-second previews
+const P = "https://audio-ssl.itunes.apple.com/itunes-assets/";
+const SONGS = [
+  {t: "The Story Of Jane", a: "BabyChiefDoit", al: "Rise Against My Broken Odds (R.A.M.B.O)", hue: 12,
+   art: "covers/jane.jpg",
+   src: P + "AudioPreview211/v4/4e/f0/94/4ef094ab-0000-a03d-b0ab-470590c956d3/mzaf_8395698012762161565.plus.aac.p.m4a",
+   url: "https://music.apple.com/us/album/the-story-of-jane/6804864942?i=6804864953"},
+  {t: "Hood Gone Love It (feat. Kendrick Lamar)", a: "Jay Rock", al: "Follow Me Home", hue: 35,
+   art: "covers/hood.jpg",
+   src: P + "AudioPreview221/v4/46/7f/cb/467fcb9d-6fed-99aa-fa98-200991cf16da/mzaf_15170493631514931112.plus.aac.p.m4a",
+   url: "https://music.apple.com/us/album/hood-gone-love-it-feat-kendrick-lamar/1051070499?i=1051071379"},
+  {t: "vintage vuitton", a: "earfzilla", al: "vintage vuitton - Single", hue: 275,
+   art: "covers/vuitton.jpg",
+   src: P + "AudioPreview221/v4/93/1f/4d/931f4ddc-ea39-f2ef-9b65-0f04af2ac8d1/mzaf_17344213775783142212.plus.aac.p.m4a",
+   url: "https://music.apple.com/us/album/vintage-vuitton/6813270352?i=6813270355"},
+  {t: "The Way I Are (feat. Keri Hilson & D.O.E.)", a: "Timbaland", al: "Shock Value", hue: 200,
+   art: "covers/shock.jpg",
+   src: P + "AudioPreview211/v4/c7/97/c2/c797c207-28c7-1683-598e-9925e0712755/mzaf_2544465365523764275.plus.aac.p.m4a",
+   url: "https://music.apple.com/us/album/the-way-i-are-feat-keri-hilson-d-o-e/1440748593?i=1440748894"},
+];
+SONGS.forEach((s, i) => { s.i = i; s.dur = 30; });
+const ALBUMS = SONGS.map(s => ({al: s.al, a: s.a, art: s.art, songs: [s]}));
+const small = s => s.art.replace("600x600", "120x120");
+
+// audio: one <audio> element through an analyser, so the visualizer follows the real song
+const audio = new Audio(); audio.crossOrigin = "anonymous"; audio.preload = "none";
+let an = null, gain = null, playing = false;
+const graph = () => { const c = ac(); if (an) return; const srcN = c.createMediaElementSource(audio); gain = c.createGain(); an = c.createAnalyser(); an.fftSize = 128; srcN.connect(gain); gain.connect(an); an.connect(c.destination); gain.gain.value = vol.value / 100; };
+let cur = SONGS[0], shuffle = false, repeat = false;
+const liked = new Set([0]);
+const pos = () => audio.currentTime || 0;
+const play = (s, at = 0) => {
+  graph(); if (cur !== s || !audio.src) { cur = s; audio.src = s.src; }
+  audio.currentTime = at;
+  audio.play().then(() => { playing = true; renderPP(); }).catch(() => { playing = false; renderPP(); });
+  playing = true; renderNP(); renderMain(); tintFor(s);
+};
+const toggle = () => { if (playing) { audio.pause(); playing = false; sfx("pause"); renderPP(); } else { if (!audio.src) { play(cur); } else { graph(); audio.play().catch(() => {}); playing = true; renderPP(); } sfx("play"); } };
+const step2 = d => { const i = shuffle ? Math.floor(Math.random() * SONGS.length) : (cur.i + d + SONGS.length) % SONGS.length; play(SONGS[i]); sfx("click"); };
+audio.addEventListener("ended", () => repeat ? play(cur) : step2(1));
+audio.addEventListener("loadedmetadata", () => { if (isFinite(audio.duration)) { cur.dur = audio.duration; $("dur").textContent = fmt(cur.dur); } });
+
+// ---------- demo UI
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const NAV = [
+  ["home", "Home", '<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>'],
+  ["search", "Search", '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'],
+  ["songs", "Songs", '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'],
+  ["liked", "Liked songs", '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>'],
+  ["community", "Community", '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>'],
+  ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
+];
+let view = "home", q = "";
+$("side").innerHTML = `<div class="bn"><img src="mark.png" alt="">spot</div>` +
+  NAV.map(([id, name, ic]) => `<button class="nv" data-v="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${name}</span></button>`).join("") +
+  `<small>YOUR PLAYLISTS</small><div class="pl" style="color:var(--sub);font-size:13px;padding:4px 12px">Press + to make your first playlist</div>`;
+const lock = $("lock");
+const go = v => {
+  if (v === "settings") { lock.classList.add("show"); sfx("lock"); return; }
+  if (v !== view) sfx("page");
+  view = v; renderMain(); $("main").scrollTop = 0;
+};
+$("side").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) go(b.dataset.v); });
+$("lockx").onclick = () => { lock.classList.remove("show"); sfx("click"); };
+
+const heart = s => `<button class="hrt${liked.has(s.i) ? " on" : ""}" data-like="${s.i}" aria-label="Like">${liked.has(s.i) ? "♥" : "♡"}</button>`;
+const rowHTML = (s, n) => `<div class="row${s === cur ? " on" : ""}" data-s="${s.i}" role="button" tabindex="0"><span class="n">${n}</span><img src="${small(s)}" alt="" loading="lazy"><span><span class="t">${esc(s.t)}</span><span class="a">${esc(s.a)}</span></span><span class="d">0:30</span>${heart(s)}</div>`;
+const renderMain = () => {
+  for (const b of document.querySelectorAll(".nv")) b.classList.toggle("on", b.dataset.v === view);
+  const m = $("main"); let h = "";
+  if (view === "home") {
+    h = `<h3>Welcome back</h3>
+      <div class="quick"><button class="qk" data-v="liked"><i>♥</i>Liked songs</button><button class="qk" data-v="songs"><i style="background:#3b2f63">♫</i>All songs</button></div>
+      <h4>Your albums</h4><div class="albums">${ALBUMS.map(a => `<button class="al" data-alb="${esc(a.al)}"><img src="${a.art.replace("600x600", "300x300")}" alt="" loading="lazy"><b>${esc(a.al)}</b><span>${esc(a.a)} · 1 song</span><span class="pb"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M7 4v16l13-8z"/></svg></span></button>`).join("")}</div>`;
+  } else if (view === "search") {
+    const r = SONGS.filter(s => (s.t + s.a + s.al).toLowerCase().includes(q.toLowerCase()));
+    h = `<h3>Search</h3><input class="srch" id="q" placeholder="What do you want to listen to?" value="${esc(q)}" autocomplete="off"><div class="rows" style="margin-top:16px">${q ? (r.length ? r.map((s, i) => rowHTML(s, i + 1)).join("") : `<div class="empty">No songs match "${esc(q)}"</div>`) : `<div class="empty">Type a song, artist or album.</div>`}</div>`;
+  } else if (view === "songs") {
+    h = `<h3>Songs</h3><div class="rows">${SONGS.map((s, i) => rowHTML(s, i + 1)).join("")}</div>`;
+  } else if (view === "liked") {
+    const l = SONGS.filter(s => liked.has(s.i));
+    h = `<h3>Liked songs</h3><div class="rows">${l.length ? l.map((s, i) => rowHTML(s, i + 1)).join("") : '<div class="empty">Songs you like show up here. Tap the heart on any song.</div>'}</div>`;
+  } else if (view === "community") {
+    h = `<h3>Community</h3><p style="color:var(--sub);margin-top:-8px">Songs people made and shared. In the full app you can upload your own, and they go public once they're approved.</p>
+      <div class="empty">Download spot to upload and play community songs.</div>`;
+  } else if (view.startsWith("album:")) {
+    const a = ALBUMS.find(x => x.al === view.slice(6));
+    h = `<div style="display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap"><img src="${a.art.replace("600x600", "300x300")}" alt="" style="width:160px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)"><div><div style="color:var(--sub);font-size:13px">Album</div><h3 style="font-size:34px;margin:4px 0">${esc(a.al)}</h3><div style="color:var(--sub)">${esc(a.a)} · 1 song</div></div></div>
+      <div class="rows" style="margin-top:20px">${a.songs.map((s, i) => rowHTML(s, i + 1)).join("")}</div>`;
+  }
+  m.innerHTML = h;
+  const qi = $("q"); if (qi) { qi.oninput = () => { q = qi.value; const p = qi.selectionStart; renderMain(); const n = $("q"); n.focus(); n.setSelectionRange(p, p); }; }
+};
+const likeAt = (i, e) => { if (liked.has(i)) { liked.delete(i); sfx("unlike"); } else { liked.add(i); sfx("like"); hearts(e.clientX, e.clientY); } renderMain(); renderNP(); };
+$("main").addEventListener("click", e => {
+  const lk = e.target.closest("[data-like]"); if (lk) { e.stopPropagation(); likeAt(+lk.dataset.like, e); return; }
+  const v = e.target.closest("[data-v]"); if (v) { go(v.dataset.v); return; }
+  const al = e.target.closest("[data-alb]");
+  if (al) { const a = ALBUMS.find(x => x.al === al.dataset.alb); if (e.target.closest(".pb")) { play(a.songs[0]); sfx("play"); } else go("album:" + a.al); return; }
+  const r = e.target.closest("[data-s]"); if (r) { play(SONGS[+r.dataset.s]); sfx("play"); }
+});
+$("main").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".row")) e.target.click(); });
+
+const renderNP = () => {
+  $("np").innerHTML = `<img src="${small(cur)}" alt=""><div style="min-width:0"><b>${esc(cur.t)}</b><span>${esc(cur.a)}</span></div>${heart(cur)}`;
+  $("dur").textContent = fmt(cur.dur); renderPP();
+};
+$("np").addEventListener("click", e => { const lk = e.target.closest("[data-like]"); if (lk) likeAt(+lk.dataset.like, e); });
+const renderPP = () => { $("pp").innerHTML = playing ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'; $("pp").setAttribute("aria-label", playing ? "Pause" : "Play"); };
+const tintFor = s => $("main").style.setProperty("--tint", `hsl(${s.hue},45%,22%)`);
+$("pp").onclick = toggle;
+$("next").onclick = () => step2(1);
+$("prev").onclick = () => { if (pos() > 3) { play(cur); sfx("click"); } else step2(-1); };
+$("shuf").onclick = () => { shuffle = !shuffle; $("shuf").classList.toggle("on", shuffle); sfx("click"); };
+$("rep").onclick = () => { repeat = !repeat; $("rep").classList.toggle("on", repeat); sfx("click"); };
+const vol = $("vol"); vol.oninput = () => { if (gain) gain.gain.value = vol.value / 100; else audio.volume = vol.value / 100; };
+const seek = $("seek"); let dragging = false;
+seek.oninput = () => { dragging = true; $("cur").textContent = fmt(seek.value / 1000 * cur.dur); };
+seek.onchange = () => { dragging = false; const t = seek.value / 1000 * cur.dur; if (audio.src) audio.currentTime = t; };
+
+// player visualizer + time
+const viz = $("viz"), vg = viz.getContext("2d"), bins = new Uint8Array(64);
+const tick = () => {
+  const r = viz.getBoundingClientRect(); if (viz.width !== Math.round(r.width * dpr)) { viz.width = r.width * dpr; viz.height = r.height * dpr; }
+  vg.clearRect(0, 0, viz.width, viz.height);
+  if (playing) {
+    const t = pos();
+    if (!dragging) { seek.value = t / cur.dur * 1000; $("cur").textContent = fmt(t); }
+    if (an) { an.getByteFrequencyData(bins); let sum = 0; const n = 40, w = viz.width / (n * 2);
+      for (let i = 0; i < n; i++) { const v = bins[i] / 255; sum += v; const h = v * viz.height * .9;
+        for (const x of [viz.width / 2 + i * w, viz.width / 2 - (i + 1) * w]) { const gr = vg.createLinearGradient(0, viz.height - h, 0, viz.height); gr.addColorStop(0, `hsla(${cur.hue},80%,70%,.35)`); gr.addColorStop(1, `hsla(${cur.hue},80%,60%,0)`); vg.fillStyle = gr; vg.fillRect(x + w * .15, viz.height - h, w * .7, h); } }
+      level = level * .8 + (sum / n) * .2;
+      const cv = document.querySelector("#np img"); if (cv) cv.style.transform = `scale(${1 + bins[2] / 255 * .08})`;
+    }
+  } else level *= .9;
+  requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
+document.addEventListener("keydown", e => { if (e.code === "Space" && !e.target.matches("input,textarea,button,[role=button]") && $("app").matches(":hover")) { e.preventDefault(); toggle(); } });
+
+renderMain(); renderNP(); tintFor(cur);
+}
+</script>
+</body>
+</html>
