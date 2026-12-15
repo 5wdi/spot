@@ -34,7 +34,30 @@ nav a:hover{color:var(--ink)}
 @keyframes shine{60%,100%{transform:translateX(100%)}}
 #snd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center}
 @media(max-width:700px){nav a.l{display:none}}
-
+/* "import your music" drop-down, top middle */
+.imp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+header .wrap{position:relative}
+.imp summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(196,181,253,.45);background:rgba(139,92,246,.14);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.imp summary::-webkit-details-marker{display:none}
+.imp summary:hover{background:rgba(139,92,246,.26)}
+.imp summary .ch{transition:transform .2s}
+.imp[open] summary .ch{transform:rotate(180deg)}
+.imppanel{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 96px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+.imppanel h3{margin:0 0 4px;font:800 20px "Inter Tight",sans-serif}
+.imppanel>p{margin:0;color:var(--sub);font-size:15px}
+.imppanel ol{list-style:none;margin:16px 0;padding:0;display:grid;gap:10px;counter-reset:s}
+.imppanel li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr) 168px;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:12px}
+.imppanel li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:grid;place-items:center}
+.imppanel li b{display:block}
+.imppanel li span{color:var(--sub);font-size:14px;line-height:1.45;display:block}
+.pic{background:var(--bg);border:1px solid var(--line);border-radius:10px;height:72px;display:grid;place-items:center;font-size:12.5px;color:var(--ink)}
+.pic i{font-style:normal;background:#2d2d3a;border-radius:999px;padding:7px 13px;box-shadow:0 0 0 2px var(--acc2)}
+.pic .fold{display:flex;align-items:center;gap:8px}
+.pic .tiles{display:flex;gap:6px}
+.pic .tiles u{width:38px;height:38px;border-radius:7px}
+@media(max-width:900px){nav a.l{display:none}}
+@media(max-width:700px){.imp{position:static;transform:none;margin-left:auto}.imp+nav{margin-left:0;gap:10px}.imp summary{padding:0 14px;font-size:14px}.imppanel{left:12px;right:12px;width:auto;transform:none;padding:16px}.imppanel li{grid-template-columns:30px minmax(0,1fr)}.pic{grid-column:1/-1}header .wrap{gap:10px}header nav .dl{display:none}}
+@media(max-width:400px){.brand span{display:none}}
 /* hero */
 .hero{min-height:calc(100vh - 68px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:40px}
 .hero h1{font:800 clamp(40px,6vw,76px)/1.02 "Inter Tight",sans-serif;margin:0 0 18px;letter-spacing:-.02em}
@@ -161,6 +184,24 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 
 <header><div class="wrap">
   <a class="brand" href="#top"><img src="icon.png" alt="">spot<span style="font:700 11px Inter,sans-serif;color:var(--acc2);border:1px solid rgba(196,181,253,.45);border-radius:999px;padding:2px 8px;margin-left:2px">beta</span></a>
+  <details class="imp" id="imp">
+    <summary>Import your music<svg class="ch" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+    <div class="imppanel">
+      <h3>Add your music folder to spot</h3>
+      <p>It takes about a minute. Your songs stay on your PC.</p>
+      <ol>
+        <li><div><b>Put your songs in one folder</b><span>MP3, M4A, FLAC, WAV and OGG all work. Folders inside it count too.</span></div>
+          <div class="pic" aria-hidden="true"><div class="fold"><svg width="34" height="34" viewBox="0 0 24 24" fill="#e8b94a"><path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>My music</div></div></li>
+        <li><div><b>Open spot and click “Add music folder”</b><span>It’s at the bottom of the left side.</span></div>
+          <div class="pic" aria-hidden="true"><i>+&nbsp; Add music folder</i></div></li>
+        <li><div><b>Pick your folder</b><span>Click the folder once, then click Select Folder.</span></div>
+          <div class="pic" aria-hidden="true"><i>Select Folder</i></div></li>
+        <li><div><b>Press play</b><span>Your songs show up right away. spot looks up missing album covers by itself, which can take a few minutes for a big folder.</span></div>
+          <div class="pic" aria-hidden="true"><div class="tiles"><u style="background:linear-gradient(135deg,#f97316,#be123c)"></u><u style="background:linear-gradient(135deg,#22d3ee,#4338ca)"></u><u style="background:linear-gradient(135deg,#a3e635,#0f766e)"></u></div></div></li>
+      </ol>
+      <p>Don’t have spot yet? <a href="#download" id="impdl" style="color:var(--acc2);font-weight:600">Download it first</a></p>
+    </div>
+  </details>
   <nav>
     <a class="l" href="#try">Try it</a>
     <a class="l" href="#features">Features</a>
@@ -402,6 +443,11 @@ const step2 = d => { const i = shuffle ? Math.floor(Math.random() * SONGS.length
 audio.addEventListener("ended", () => repeat ? play(cur) : step2(1));
 audio.addEventListener("loadedmetadata", () => { if (isFinite(audio.duration)) { cur.dur = audio.duration; $("dur").textContent = fmt(cur.dur); } });
 
+// ---------- "import your music" drop-down: close on outside click, Escape or following its link
+const imp = document.getElementById("imp");
+document.addEventListener("click", e => { if (imp.open && !imp.contains(e.target)) imp.open = false; });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && imp.open) { imp.open = false; imp.querySelector("summary").focus(); } });
+document.getElementById("impdl").addEventListener("click", () => { imp.open = false; });
 // ---------- demo UI
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

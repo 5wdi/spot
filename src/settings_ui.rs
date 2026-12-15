@@ -200,6 +200,18 @@ impl SpotApp {
                     }
                 });
 
+                section(ui, "Album covers", |ui| {
+                    row(ui, "Find missing covers", |ui| {
+                        ui.checkbox(&mut s.find_covers, "Look up the cover online when a song doesn't have one");
+                    });
+                    ui.label(
+                        RichText::new(
+                            "Sends only the artist and title to Apple's public music search. Your music files aren't changed.",
+                        )
+                        .color(theme::subtle()),
+                    );
+                });
+
                 section(ui, "Discord", |ui| {
                     row(ui, "Show on Discord", |ui| {
                         ui.checkbox(&mut s.discord, "Show \"Listening to spot\" and your song on your profile");

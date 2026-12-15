@@ -83,6 +83,8 @@ pub struct Settings {
     pub discord: bool,
     /// Application ID from discord.com/developers (not secret)
     pub discord_app_id: String,
+    /// look up covers online for songs that have none
+    pub find_covers: bool,
 }
 
 impl Default for Settings {
@@ -101,6 +103,7 @@ impl Default for Settings {
             player_color: None,
             discord: true,
             discord_app_id: DISCORD_APP_ID.into(),
+            find_covers: true,
         }
     }
 }

@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod community;
+mod covers;
 mod cui;
 mod discord;
 mod m4a;
@@ -243,8 +244,14 @@ fn save_thumb(bytes: &[u8], dest: &Path) -> bool {
 /// Cover art for a song: art built into the file, else an image in its folder.
 fn find_cover(path: &Path, album: &str, picture: Option<Vec<u8>>) -> Option<String> {
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    album.to_lowercase().hash(&mut h);
-    path.parent().hash(&mut h);
+    match &picture {
+        // songs with their own picture always show exactly that one
+        Some(bytes) => bytes.hash(&mut h),
+        None => {
+            album.to_lowercase().hash(&mut h);
+            path.parent().hash(&mut h);
+        }
+    }
     let dest = covers_dir().join(format!("{:016x}.jpg", h.finish()));
     let uri = |p: &Path| Some(format!("file://{}", p.display()));
     if dest.exists() {
@@ -287,6 +294,11 @@ fn scan(folders: Vec<PathBuf>, tx: Sender<ScanMsg>, ctx: egui::Context) {
                     ctx.request_repaint();
                 }
             }
+        }
+    }
+    for t in &mut out {
+        if t.cover.is_none() {
+            t.cover = covers::cached(t);
         }
     }
     // spot's shared songs, unless this library already has the song
@@ -794,6 +806,8 @@ struct SpotApp {
     albums: Vec<Album>,
     search_keys: Vec<String>,
     scan_rx: Option<Receiver<ScanMsg>>,
+    /// covers found online for songs that had none
+    cover_rx: Option<Receiver<covers::Found>>,
     scan_count: usize,
     seek_preview: Option<f32>,
     status: Option<(String, Instant)>,
@@ -861,6 +875,7 @@ impl SpotApp {
             albums: vec![],
             search_keys: vec![],
             scan_rx: None,
+            cover_rx: None,
             scan_count: 0,
             seek_preview: None,
             status: None,
@@ -988,6 +1003,30 @@ impl SpotApp {
             self.rebuild();
             self.dirty = true;
             self.toast(format!("Library updated: {} songs", n));
+            self.cover_rx = None; // stops a search that's still running
+            let missing: Vec<Track> = self.lib.tracks.iter().filter(|t| t.cover.is_none()).cloned().collect();
+            if self.settings.find_covers && !missing.is_empty() {
+                let (tx, rx) = channel();
+                let ctx = self.ctx.clone();
+                std::thread::spawn(move || covers::find_missing(missing, tx, || ctx.request_repaint()));
+                self.cover_rx = Some(rx);
+            }
+        }
+        if !self.settings.find_covers {
+            self.cover_rx = None;
+        }
+        let found: Vec<covers::Found> = self.cover_rx.iter().flat_map(|rx| rx.try_iter()).collect();
+        let mut changed = false;
+        for (path, uri) in found {
+            let Some(uri) = uri else { continue };
+            if let Some(t) = self.lib.tracks.iter_mut().find(|t| t.path == path) {
+                t.cover = Some(uri);
+                changed = true;
+            }
+        }
+        if changed {
+            self.rebuild();
+            self.dirty = true;
         }
     }
 
