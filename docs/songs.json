@@ -1,30 +1,30 @@
 [
-  {
-    "title": "The Story Of Jane",
-    "artist": "BabyChiefDoit",
-    "album": "Rise Against My Broken Odds (R.A.M.B.O)",
-    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4e/f0/94/4ef094ab-0000-a03d-b0ab-470590c956d3/mzaf_8395698012762161565.plus.aac.p.m4a",
-    "cover": "https://5wdi.github.io/spot/covers/jane.jpg"
-  },
-  {
-    "title": "Hood Gone Love It (feat. Kendrick Lamar)",
-    "artist": "Jay Rock",
-    "album": "Follow Me Home",
-    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/46/7f/cb/467fcb9d-6fed-99aa-fa98-200991cf16da/mzaf_15170493631514931112.plus.aac.p.m4a",
-    "cover": "https://5wdi.github.io/spot/covers/hood.jpg"
-  },
-  {
-    "title": "vintage vuitton",
-    "artist": "earfzilla",
-    "album": "vintage vuitton - Single",
-    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/93/1f/4d/931f4ddc-ea39-f2ef-9b65-0f04af2ac8d1/mzaf_17344213775783142212.plus.aac.p.m4a",
-    "cover": "https://5wdi.github.io/spot/covers/vuitton.jpg"
-  },
-  {
-    "title": "The Way I Are (feat. Keri Hilson & D.O.E.)",
-    "artist": "Timbaland",
-    "album": "Shock Value",
-    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/97/c2/c797c207-28c7-1683-598e-9925e0712755/mzaf_2544465365523764275.plus.aac.p.m4a",
-    "cover": "https://5wdi.github.io/spot/covers/shock.jpg"
-  }
+    {
+        "title":  "Hood Gone Love It (feat. Kendrick Lamar)",
+        "artist":  "Jay Rock",
+        "album":  "Follow Me Home",
+        "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/46/7f/cb/467fcb9d-6fed-99aa-fa98-200991cf16da/mzaf_15170493631514931112.plus.aac.p.m4a",
+        "cover":  "https://5wdi.github.io/spot/covers/hood.jpg"
+    },
+    {
+        "title":  "The Story Of Jane",
+        "artist":  "BabyChiefDoit",
+        "album":  "Rise Against My Broken Odds (R.A.M.B.O)",
+        "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4e/f0/94/4ef094ab-0000-a03d-b0ab-470590c956d3/mzaf_8395698012762161565.plus.aac.p.m4a",
+        "cover":  "https://5wdi.github.io/spot/covers/jane.jpg"
+    },
+    {
+        "title":  "The Way I Are (feat. Keri Hilson \u0026 D.O.E.)",
+        "artist":  "Timbaland",
+        "album":  "Shock Value",
+        "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/97/c2/c797c207-28c7-1683-598e-9925e0712755/mzaf_2544465365523764275.plus.aac.p.m4a",
+        "cover":  "https://5wdi.github.io/spot/covers/shock.jpg"
+    },
+    {
+        "title":  "vintage vuitton",
+        "artist":  "earfzilla",
+        "album":  "vintage vuitton - Single",
+        "preview":  "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/93/1f/4d/931f4ddc-ea39-f2ef-9b65-0f04af2ac8d1/mzaf_17344213775783142212.plus.aac.p.m4a",
+        "cover":  "https://5wdi.github.io/spot/covers/vuitton.jpg"
+    }
 ]
