@@ -12,14 +12,48 @@ use std::time::Duration;
 
 /// Fill these in from the Supabase project (Project URL and publishable key).
 /// Both are meant to be public.
-pub const SERVER_URL: &str = "";
-pub const PUBLIC_KEY: &str = "";
+pub const SERVER_URL: &str = "https://ytztdhtkyqevaorvgshj.supabase.co";
+pub const PUBLIC_KEY: &str = "sb_publishable_h-COe64HSxSZNITzv3HpDw_1WglAJfR";
+
+/// The Community songs page. Off until supabase-setup.sql has been run on the
+/// project; the chat works without it.
+pub const SONGS_ON: bool = false;
 
 pub const MAX_BYTES: u64 = 25 * 1024 * 1024;
 pub const EXTS: &[&str] = &["mp3", "m4a", "flac", "wav", "ogg"];
 
 pub fn configured() -> bool {
-    !SERVER_URL.is_empty() && !PUBLIC_KEY.is_empty()
+    !server().is_empty() && !public_key().is_empty()
+}
+
+/// A pretend server for tests. Only works together with SPOT_HOME, so the
+/// real library and sign-in are never used with it.
+fn test_server() -> Option<String> {
+    std::env::var_os("SPOT_HOME")?;
+    std::env::var("SPOT_TEST_SERVER").ok().filter(|s| s.starts_with("http://127.0.0.1:"))
+}
+
+pub fn server() -> String {
+    test_server().unwrap_or_else(|| SERVER_URL.trim_end_matches('/').to_string())
+}
+
+pub fn public_key() -> String {
+    if test_server().is_some() { "test".into() } else { PUBLIC_KEY.to_string() }
+}
+
+/// Owner only: deletes rows, for example "chat?id=eq.5".
+pub fn admin_delete(rows: &str, admin: &str) -> Result<(), String> {
+    with_key(agent().delete(&format!("{}/rest/v1/{}", base(), rows)), admin).call().map_err(err)?;
+    Ok(())
+}
+
+/// Owner only: adds a row, or leaves it when it's already there.
+pub fn admin_insert(table: &str, row: serde_json::Value, admin: &str) -> Result<(), String> {
+    with_key(agent().post(&format!("{}/rest/v1/{}", base(), table)), admin)
+        .set("Prefer", "resolution=ignore-duplicates,return=minimal")
+        .send_json(row)
+        .map_err(err)?;
+    Ok(())
 }
 
 #[derive(Clone, Deserialize)]
@@ -54,7 +88,7 @@ impl Song {
 }
 
 fn base() -> String {
-    SERVER_URL.trim_end_matches('/').to_string()
+    server()
 }
 
 fn agent() -> ureq::Agent {
@@ -124,7 +158,7 @@ pub fn list(pending: bool, admin: Option<&str>) -> Result<Vec<Song>, String> {
         base(),
         status
     );
-    let resp = with_key(agent().get(&url), admin.unwrap_or(PUBLIC_KEY)).call().map_err(err)?;
+    let resp = with_key(agent().get(&url), admin.unwrap_or(&public_key())).call().map_err(err)?;
     resp.into_json::<Vec<Song>>().map_err(|e| e.to_string())
 }
 
@@ -143,11 +177,11 @@ pub fn upload(path: &Path, title: &str, artist: &str) -> Result<(), String> {
     let id = new_id();
     let file = format!("{}.{}", id, ext);
     let url = format!("{}/storage/v1/object/pending/{}", base(), file);
-    with_key(agent().post(&url), PUBLIC_KEY)
+    with_key(agent().post(&url), &public_key())
         .set("Content-Type", mime(&file))
         .send_bytes(&bytes)
         .map_err(err)?;
-    with_key(agent().post(&format!("{}/rest/v1/songs", base())), PUBLIC_KEY)
+    with_key(agent().post(&format!("{}/rest/v1/songs", base())), &public_key())
         .set("Prefer", "return=minimal")
         .send_json(serde_json::json!({ "id": id, "title": title, "artist": artist, "file": file }))
         .map_err(err)?;
@@ -219,7 +253,9 @@ pub fn remove(song: &Song, admin: &str) -> Result<(), String> {
 
 /// Checks a secret key really works before saving it.
 pub fn check_admin(key: &str) -> Result<(), String> {
-    list(true, Some(key)).map(|_| ())
+    // only the secret key can read who's blocked from the chat
+    with_key(agent().get(&format!("{}/rest/v1/chat_blocked?select=user_id&limit=1", base())), key).call().map_err(err)?;
+    Ok(())
 }
 
 fn admin_path() -> PathBuf {

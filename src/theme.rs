@@ -56,6 +56,7 @@ pub const TABS: &[(&str, &str, &str)] = &[
     ("songs", "🎵", "Songs"),
     ("liked", "♥", "Liked songs"),
     ("community", "🌐", "Community"),
+    ("chat", "💬", "Chat"),
 ];
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]

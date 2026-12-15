@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio;
+mod chat;
 mod community;
 mod covers;
 mod cui;
@@ -124,6 +125,7 @@ enum View {
     Accept,
     Settings,
     Lyrics,
+    Chat,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -366,6 +368,35 @@ fn paint_art(ui: &Ui, p: &Painter, r: Rect, name: &str, rounding: f32, uri: Opti
         }
     }
     paint_cover(p, r, name, rounding);
+}
+
+/// Which cover to show at `time` seconds, how far the next one has faded in
+/// (0 to 1), and how long until something changes.
+fn rotation(time: f64, count: usize) -> (usize, f32, f64) {
+    const EACH: f64 = 4.0;
+    const FADE: f64 = 0.5;
+    let at = time.rem_euclid(EACH);
+    let i = (time / EACH) as usize % count;
+    let hold = EACH - FADE;
+    if at < hold { (i, 0.0, hold - at) } else { (i, ((at - hold) / FADE) as f32, 0.0) }
+}
+
+/// Shows each cover in turn, fading from one to the next.
+fn rotating_art(ui: &Ui, p: &Painter, r: Rect, name: &str, rounding: f32, arts: &[&str]) {
+    let minimized = ui.input(|i| i.viewport().minimized.unwrap_or(false));
+    if arts.len() < 2 || minimized || !ui.is_rect_visible(r) {
+        return paint_art(ui, p, r, name, rounding, arts.first().copied());
+    }
+    let (i, fade, wait) = rotation(ui.input(|i| i.time), arts.len());
+    paint_art(ui, p, r, name, rounding, Some(arts[i]));
+    // asked for early, so it's loaded by the time it fades in
+    let next = ui.ctx().try_load_texture(arts[(i + 1) % arts.len()], egui::TextureOptions::LINEAR, egui::load::SizeHint::default());
+    if let (true, Ok(egui::load::TexturePoll::Ready { texture })) = (fade > 0.0, next) {
+        let a = (fade * fade * (3.0 - 2.0 * fade) * 255.0) as u8;
+        egui::Image::from_texture(texture).rounding(rounding).tint(Color32::from_white_alpha(a)).paint_at(ui, r);
+    }
+    // sleeps between fades, and 30 steps a second is smooth enough for one
+    ui.ctx().request_repaint_after(Duration::from_secs_f64(wait.max(0.033)));
 }
 
 // ---------------------------------------------------------------- drawing helpers
@@ -873,6 +904,7 @@ struct SpotApp {
     applied_font: String,
     presence: discord::Presence,
     lyrics: lyrics::State,
+    chat: chat::Chat,
 }
 
 impl SpotApp {
@@ -941,6 +973,7 @@ impl SpotApp {
             applied_font: settings.font.clone(),
             presence: discord::Presence::start(),
             lyrics: Default::default(),
+            chat: chat::Chat::start(&cc.egui_ctx),
             applied: Some(settings.clone()),
             settings,
         };
@@ -1443,6 +1476,8 @@ impl SpotApp {
                 "search" => View::Search,
                 "songs" => View::Songs,
                 "liked" => View::Liked,
+                "chat" if !community::configured() => continue, // no chat server yet
+                "chat" => View::Chat,
                 _ => View::Community,
             };
             let sel = self.view == v;
@@ -1453,7 +1488,7 @@ impl SpotApp {
         if nav_item(ui, "⚙", "Settings", self.view == View::Settings).clicked() {
             acts.push(Action::Go(View::Settings));
         }
-        if self.admin.is_some() {
+        if community::SONGS_ON && self.admin.is_some() {
             let n = match &self.pend { Some(Ok(v)) if !v.is_empty() => format!("Accept songs ({})", v.len()), _ => "Accept songs".into() };
             if nav_item(ui, "✔", &n, self.view == View::Accept).clicked() {
                 acts.push(Action::Go(View::Accept));
@@ -1823,6 +1858,17 @@ impl SpotApp {
         p.rect_filled(cover.translate(vec2(0.0, 6.0)), 8.0, Color32::from_black_alpha(70));
         if liked_art {
             liked_cover(&p, cover, 6.0);
+        } else if kind == "LIBRARY" {
+            // songs from one album can each have their own copy of its cover
+            let (mut files, mut albums) = (HashSet::new(), HashSet::new());
+            let arts: Vec<&str> = list
+                .iter()
+                .map(|&i| &self.lib.tracks[i])
+                .filter_map(|t| Some((t, t.cover.as_deref()?)))
+                .filter(|(t, c)| files.insert(*c) && albums.insert((t.artist.as_str(), t.album.as_str())))
+                .map(|(_, c)| c)
+                .collect();
+            rotating_art(ui, &p, cover, &title, 6.0, &arts);
         } else {
             let art = list.iter().find_map(|&i| self.lib.tracks[i].cover.clone());
             paint_art(ui, &p, cover, &title, 6.0, art.as_deref());
@@ -1928,6 +1974,7 @@ impl SpotApp {
             View::Accept => self.ui_accept(ui, acts),
             View::Settings => self.ui_settings(ui),
             View::Lyrics => self.ui_lyrics(ui),
+            View::Chat => self.ui_chat(ui),
         }
     }
 }
@@ -1990,6 +2037,8 @@ impl eframe::App for SpotApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_scan();
         self.poll_cloud();
+        let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
+        self.chat.poll(ctx, self.view == View::Chat && !minimized);
         self.tick();
         let rp = if self.settings.discord && self.loading.is_none() {
             self.now_info().map(|t| discord::Now {
@@ -2096,4 +2145,15 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native("spot", options, Box::new(|cc| Ok(Box::new(SpotApp::new(cc)))))
+}
+
+#[cfg(test)]
+mod rotation_tests {
+    #[test]
+    fn every_cover_gets_a_turn() {
+        let shown: Vec<usize> = (0..6).map(|n| super::rotation(n as f64 * 4.0 + 1.0, 5).0).collect();
+        assert_eq!(shown, [0, 1, 2, 3, 4, 0]);
+        assert_eq!(super::rotation(1.0, 5).1, 0.0);
+        assert!(super::rotation(3.95, 5).1 > 0.8);
+    }
 }

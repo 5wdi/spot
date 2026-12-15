@@ -141,8 +141,8 @@ impl SpotApp {
                             self.admin_open = false;
                             self.admin_input.clear();
                             self.pend = None;
-                            self.toast("Owner key saved. Accept songs is unlocked on this PC.");
-                            self.apply(Action::Go(View::Accept));
+                            self.toast("Owner key saved. Right-click a chat message to delete it or block someone.");
+                            self.apply(Action::Go(View::Chat));
                         }
                         Err(e) => self.toast(format!("That key didn't work: {}", e)),
                     }
@@ -154,7 +154,7 @@ impl SpotApp {
     pub(crate) fn apply_cloud(&mut self, a: Action) {
         match a {
             Action::CommRefresh => {
-                if community::configured() && !self.comm_loading {
+                if community::SONGS_ON && !self.comm_loading {
                     self.comm_loading = true;
                     self.cspawn(|| CMsg::List(false, community::list(false, None)));
                 }
@@ -260,7 +260,7 @@ impl SpotApp {
                 ui.label(
                     RichText::new(
                         "Paste your Supabase secret key (Project Settings → API Keys → Secret keys). \
-                         It's saved only on this PC and unlocks the Accept songs tab here. \
+                         It's saved only on this PC and lets you delete chat messages and block people. \
                          Never put it anywhere else.",
                     )
                     .color(theme::subtle()),
@@ -401,7 +401,7 @@ impl SpotApp {
                     "Community",
                     "Songs shared by spot listeners. Every song is checked before it goes public.",
                 );
-                if !community::configured() {
+                if !community::SONGS_ON {
                     Self::not_connected(ui);
                     return;
                 }

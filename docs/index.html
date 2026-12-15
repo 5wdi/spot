@@ -55,7 +55,7 @@ header .wrap{position:relative}
 .pic .fold{display:flex;align-items:center;gap:8px}
 .pic .tiles{display:flex;gap:6px}
 .pic .tiles u{width:38px;height:38px;border-radius:7px}
-@media(max-width:900px){nav a.l{display:none}}
+@media(max-width:1150px){nav a.l{display:none}}
 @media(max-width:700px){.imp{position:static;transform:none;margin-left:auto}.imp+nav{margin-left:0;gap:10px}.imp summary{padding:0 14px;font-size:14px}.imppanel{left:12px;right:12px;width:auto;transform:none;padding:16px}.imppanel li{grid-template-columns:30px minmax(0,1fr)}.pic{grid-column:1/-1}header .wrap{gap:10px}header nav .dl{display:none}}
 @media(max-width:400px){.brand span{display:none}}
 .dc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin:0 0 20px;padding:14px;border-radius:12px;background:var(--card)}
@@ -221,7 +221,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
     </div>
   </details>
   <nav>
-    <a class="l" href="#try">Try it</a>
+    <a class="l" href="#new">What's new</a>
     <a class="l" href="#features">Features</a>
     <button id="snd" aria-label="Sound effects on or off" title="Sound effects"></button>
     <a class="dl" data-dl href="#download">Download</a>
@@ -233,12 +233,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
   <div>
     <div class="beta"><b>BETA</b>spot is still in beta, so you might run into some bugs.</div>
     <h1>Your music.<br><span class="s">spot</span> plays it.</h1>
-    <p>A fast, free music player for Windows, built in Rust. Your songs with their real album covers, playlists, a community to share music, and themes to make it yours.</p>
+    <p>A fast, free music player for Windows, built in Rust. Your songs with their real album covers, lyrics that follow along, a live chat, and themes to make it yours.</p>
     <div class="cta">
       <a class="dl" data-dl href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Download for Windows</a>
       <a class="ghost" href="#try">Try it in your browser</a>
     </div>
-    <div class="meta" id="ver">Free · Windows 10 and 11 · about 10 MB</div>
+    <div class="meta" id="ver">Free · Windows 10 and 11 · about 13 MB</div>
   </div>
   <div class="logo3d" id="logo3d"><div class="ring"></div><div class="ring"></div><div class="card" id="lcard" role="img" aria-label="spot logo"><div class="sglow"></div><div class="sshadow"></div><div class="s3"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><b></b></div></div></div>
 </div>
@@ -277,14 +277,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
   <p class="note">The demo plays 30-second previews. The full app plays whole songs from your PC.</p>
 </div></section>
 
+<section id="new"><div class="wrap">
+  <h2>What's new in 0.10</h2>
+  <p class="lead">The newest things in spot. Download it again to get them.</p>
+  <div class="feats" id="news"></div>
+</div></section>
+
 <section id="features"><div class="wrap">
   <h2>Everything a music app should be</h2>
-  <p class="lead">No account, no ads, no waiting. Open it and your music is there.</p>
+  <p class="lead">No ads, no waiting, and no account needed to play your music.</p>
   <div class="feats" id="feats"></div>
   <div class="stats">
     <div class="st"><b>15</b><span>color themes, plus your own</span></div>
     <div class="st"><b>~1%</b><span>CPU when idle</span></div>
-    <div class="st"><b>10 MB</b><span>one small .exe</span></div>
+    <div class="st"><b>~13 MB</b><span>one small .exe</span></div>
   </div>
 </div></section>
 
@@ -402,6 +408,7 @@ const I = {
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
   brush: '<path d="M9.06 11.9 17 4l3 3-7.9 7.94M7 14c-2 0-3 1.5-3 3 0 1.3-1 2-2 2 1 1.5 3 2 4.5 2 2.5 0 4.5-2 4.5-4.5 0-1.4-1.6-2.5-4-2.5z"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
   bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   key: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
 };
@@ -410,14 +417,21 @@ const F = [
   ["note", "Plays your music", "MP3, M4A, FLAC, WAV and OGG from your Music folder or any folder you add."],
   ["img", "Real album covers", "Covers show for every album, on your albums page and in the player."],
   ["list", "Playlists and likes", "Make playlists, like songs, shuffle, repeat, and play next."],
-  ["globe", "Community", "Upload songs you made. Approved songs can be played by everyone."],
+  ["mic", "Lyrics", "Lyrics follow the song, and the line being sung glows."],
   ["brush", "Make it yours", "15 themes, your own colors, fonts, text size, layout, and tab order."],
-  ["chat", "Shows on Discord", "Your profile shows Listening to spot, with the song you're playing."],
+  ["globe", "Shows on Discord", "Your profile shows Listening to spot, with the song you're playing."],
   ["key", "Keyboard friendly", "Space to play or pause, Ctrl+F to search."],
 ];
-const feats = document.getElementById("feats");
-feats.innerHTML = F.map(([i, h, p]) => `<div class="ft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[i]}</svg><h3>${h}</h3><p>${p}</p></div>`).join("");
-feats.addEventListener("pointermove", e => { const c = e.target.closest(".ft"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--x", e.clientX - r.left + "px"); c.style.setProperty("--y", e.clientY - r.top + "px"); });
+const NEW = [
+  ["chat", "Live chat", "Talk with other spot users. Sign in with Discord, and your name and picture show next to your messages. No links or slurs allowed."],
+  ["img", "Moving album covers", "The All songs picture now fades through the covers of all your albums."],
+  ["note", "Covers and lyrics by themselves", "Add a folder, and spot looks up each song's name, cover and lyrics for you."],
+];
+const cards = list => list.map(([i, h, p]) => `<div class="ft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[i]}</svg><h3>${h}</h3><p>${p}</p></div>`).join("");
+const feats = document.getElementById("feats"), news = document.getElementById("news");
+feats.innerHTML = cards(F);
+news.innerHTML = cards(NEW);
+for (const box of [feats, news]) box.addEventListener("pointermove", e => { const c = e.target.closest(".ft"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--x", e.clientX - r.left + "px"); c.style.setProperty("--y", e.clientY - r.top + "px"); });
 
 // ---------- demo songs: the songs in spot (covers saved in covers/), playing 30-second previews
 const P = "https://audio-ssl.itunes.apple.com/itunes-assets/";
@@ -475,7 +489,7 @@ const NAV = [
   ["search", "Search", '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'],
   ["songs", "Songs", '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'],
   ["liked", "Liked songs", '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>'],
-  ["community", "Community", '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>'],
+  ["chat", "Chat", I.chat],
   ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
 ];
 let view = "home", q = "";
@@ -508,9 +522,9 @@ const renderMain = () => {
   } else if (view === "liked") {
     const l = SONGS.filter(s => liked.has(s.i));
     h = `<h3>Liked songs</h3><div class="rows">${l.length ? l.map((s, i) => rowHTML(s, i + 1)).join("") : '<div class="empty">Songs you like show up here. Tap the heart on any song.</div>'}</div>`;
-  } else if (view === "community") {
-    h = `<h3>Community</h3><p style="color:var(--sub);margin-top:-8px">Songs people made and shared. In the full app you can upload your own, and they go public once they're approved.</p>
-      <div class="empty">Download spot to upload and play community songs.</div>`;
+  } else if (view === "chat") {
+    h = `<h3>Live chat</h3><p style="color:var(--sub);margin-top:-8px">Talk with other people using spot. Your Discord name and picture show next to your messages.</p>
+      <div class="empty">Download spot to join the chat.</div>`;
   } else if (view.startsWith("album:")) {
     const a = ALBUMS.find(x => x.al === view.slice(6));
     h = `<div style="display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap"><img src="${a.art.replace("600x600", "300x300")}" alt="" style="width:160px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)"><div><div style="color:var(--sub);font-size:13px">Album</div><h3 style="font-size:34px;margin:4px 0">${esc(a.al)}</h3><div style="color:var(--sub)">${esc(a.a)} · 1 song</div></div></div>
