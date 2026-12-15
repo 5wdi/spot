@@ -82,6 +82,14 @@ header .wrap{position:relative}
 .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,181,253,.18);animation:spin 30s linear infinite}
 .ring:nth-child(2){inset:-6%;border-style:dashed;animation-duration:50s;animation-direction:reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* the S floats in front of its square: shadow, stacked metal edge, then the chrome face */
+.logo3d .card{background:radial-gradient(circle at 50% 40%,#2b2740,#0a0a10 74%);transform:rotateY(-20deg) rotateX(8deg)}
+.s3{position:absolute;inset:0;z-index:1;transform-style:preserve-3d;animation:float 6s ease-in-out infinite;pointer-events:none}
+.s3 i,.s3 b{position:absolute;inset:0;background:url(s-edge.png) center/contain no-repeat;transform:translateZ(calc(30px + var(--n)*5px)) scale(1.42);filter:brightness(calc(1 + var(--n)*.16))}
+.s3 b{background-image:url(s.png);transform:translateZ(76px) scale(1.42);filter:none}
+.sshadow{position:absolute;inset:0;background:url(s-edge.png) center/contain no-repeat;filter:brightness(0) blur(16px);opacity:.9;transform:translate(7%,9%) scale(1.34)}
+.sglow{position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.6),transparent 68%);filter:blur(18px)}
+@keyframes float{0%,100%{transform:translateZ(0)}50%{transform:translateZ(26px) translateY(-2%)}}
 @media(max-width:860px){.hero{grid-template-columns:1fr;min-height:0}.logo3d{max-width:340px;order:-1}}
 
 /* sections */
@@ -232,7 +240,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
     </div>
     <div class="meta" id="ver">Free · Windows 10 and 11 · about 10 MB</div>
   </div>
-  <div class="logo3d" id="logo3d"><div class="ring"></div><div class="ring"></div><div class="card" id="lcard"></div></div>
+  <div class="logo3d" id="logo3d"><div class="ring"></div><div class="ring"></div><div class="card" id="lcard" role="img" aria-label="spot logo"><div class="sglow"></div><div class="sshadow"></div><div class="s3"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><b></b></div></div></div>
 </div>
 
 <section id="try"><div class="wrap">
