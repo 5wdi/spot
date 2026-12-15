@@ -204,24 +204,13 @@ impl SpotApp {
                     row(ui, "Show on Discord", |ui| {
                         ui.checkbox(&mut s.discord, "Show \"Listening to spot\" and your song on your profile");
                     });
-                    if s.discord {
-                        row(ui, "Discord Application ID", |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut s.discord_app_id).hint_text("paste the ID here").desired_width(220.0));
-                            if !s.discord_app_id.is_empty() {
-                                ui.label(RichText::new("✔").color(theme::accent()));
-                            }
-                        });
-                        if s.discord_app_id.is_empty() {
-                            ui.label(
-                                RichText::new(
-                                    "One-time setup: go to discord.com/developers/applications, click New Application and name it spot. \
-                                     Under Rich Presence → Art Assets, upload spot's logo and name it spot. \
-                                     Then copy the Application ID from General Information and paste it above.",
-                                )
-                                .color(theme::subtle()),
-                            );
-                        }
-                    }
+                    ui.label(
+                        RichText::new(
+                            "Nothing to set up: keep the Discord app open on this PC and your profile shows \
+                             \"Listening to spot\" with the song you're playing.",
+                        )
+                        .color(theme::subtle()),
+                    );
                 });
 
                 section(ui, "Reset", |ui| {

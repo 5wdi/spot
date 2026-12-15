@@ -7,6 +7,7 @@ mod cui;
 mod discord;
 mod m4a;
 mod settings_ui;
+mod shared;
 mod theme;
 
 use eframe::egui::{
@@ -287,6 +288,19 @@ fn scan(folders: Vec<PathBuf>, tx: Sender<ScanMsg>, ctx: egui::Context) {
                 }
             }
         }
+    }
+    // spot's shared songs, unless this library already has the song
+    for s in shared::sync() {
+        if out.iter().any(|t| shared::same_song(&t.title, &t.artist, &s.title, &s.artist)) {
+            continue;
+        }
+        let path = shared::audio_path(&s);
+        let mut t = read_track(&path);
+        t.title = s.title.clone();
+        t.artist = s.artist.clone();
+        t.album = s.album.clone();
+        t.cover = find_cover(&path, &t.album, std::fs::read(shared::cover_path(&s)).ok());
+        out.push(t);
     }
     let _ = tx.send(ScanMsg::Done(out));
     ctx.request_repaint();
@@ -948,11 +962,7 @@ impl SpotApp {
     }
 
     fn start_scan(&mut self) {
-        if self.lib.folders.is_empty() {
-            self.lib.tracks.clear();
-            self.rebuild();
-            return;
-        }
+        // runs even with no folders, so everyone gets spot's shared songs
         let (tx, rx) = channel();
         let folders = self.lib.folders.clone();
         let ctx = self.ctx.clone();
@@ -1884,7 +1894,13 @@ impl eframe::App for SpotApp {
         } else {
             None
         };
-        let app_id = if self.settings.discord { self.settings.discord_app_id.clone() } else { String::new() };
+        let app_id = if !self.settings.discord {
+            String::new()
+        } else if self.settings.discord_app_id.is_empty() {
+            theme::DISCORD_APP_ID.to_string()
+        } else {
+            self.settings.discord_app_id.clone()
+        };
         self.presence.update(&app_id, rp);
 
         let mut acts: Vec<Action> = vec![];

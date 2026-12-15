@@ -100,10 +100,13 @@ impl Default for Settings {
             sidebar_color: None,
             player_color: None,
             discord: true,
-            discord_app_id: String::new(),
+            discord_app_id: DISCORD_APP_ID.into(),
         }
     }
 }
+
+/// spot's own Discord app (a public ID, not a secret), so Discord works for everyone with no setup.
+pub const DISCORD_APP_ID: &str = "1582175680865763330";
 
 impl Settings {
     /// Keeps the tab list complete if spot gained or lost tabs since it was saved.
@@ -118,6 +121,9 @@ impl Settings {
         self.rounding = self.rounding.clamp(0.0, 20.0);
         self.sidebar_width = self.sidebar_width.clamp(190.0, 400.0);
         self.discord_app_id.retain(|c| c.is_ascii_digit());
+        if self.discord_app_id.is_empty() {
+            self.discord_app_id = DISCORD_APP_ID.into();
+        }
     }
 }
 
