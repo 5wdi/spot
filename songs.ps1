@@ -56,6 +56,7 @@ foreach ($t in $tracks) {
     title = $t.title; artist = $t.artist; album = $hit.collectionName
     preview = ($hit.previewUrl -replace '^http:', 'https:')
     cover = ($hit.artworkUrl100 -replace '100x100bb', '600x600bb')
+    link = ($hit.trackViewUrl -replace '&uo=\d+$', '')
   }
   [void]$list.Add($entry)
   Write-Host "  added $($t.title) - $($t.artist)"
