@@ -1,8 +1,8 @@
 //! "Songs we like" and Spotify's Top 50 on the Home page.
 //!
-//! spot has no files for these songs. It shows their names and covers, and
-//! opens them in Spotify. If the same song is already in someone's own music
-//! folders, its cover plays that copy instead. The list lives on spot's
+//! spot has no files for these songs. A cover plays the song in Spotify's own
+//! player inside spot (spotify.rs), or plays the person's own copy if the song
+//! is in their music folders. The small button opens it in Spotify. The list lives on spot's
 //! website, so it can change without a new version.
 
 use crate::{bold, covers_dir, paint_art, save_thumb, shared, theme, Track};
@@ -29,6 +29,10 @@ pub struct Pick {
 }
 
 impl Pick {
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
     /// Only real Spotify ids and Spotify's own picture servers are used.
     fn ok(&self) -> bool {
         self.id.len() == 22
@@ -36,7 +40,7 @@ impl Pick {
             && self.art.strip_prefix("https://").and_then(|r| r.split('/').next()).is_some_and(|host| host == "i.scdn.co" || host.ends_with(".spotifycdn.com"))
     }
 
-    fn link(&self) -> String {
+    pub fn link(&self) -> String {
         format!("https://open.spotify.com/track/{}", self.id)
     }
 
@@ -79,12 +83,18 @@ pub struct Picks {
 /// What was clicked.
 pub enum Pressed {
     Own(PathBuf),
+    /// play this one in Spotify's player: (is it in the Top 50, which one)
+    Play(bool, usize),
     Link(String),
 }
 
 impl Picks {
     pub fn new() -> Self {
         Picks { lists: parse(BUILT_IN).unwrap_or_default(), art: HashSet::new(), owned: HashMap::new(), rx: None }
+    }
+
+    pub fn list(&self, top50: bool) -> &[Pick] {
+        if top50 { &self.lists.top50 } else { &self.lists.picks }
     }
 
     /// Gets the newest list and the covers, in the background.
@@ -205,7 +215,7 @@ impl Picks {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 for (i, p) in list.iter().enumerate() {
-                    if let Some(x) = self.card(ui, p, numbers.then_some(i + 1)) {
+                    if let Some(x) = self.card(ui, p, i, numbers) {
                         pressed = Some(x);
                     }
                 }
@@ -229,7 +239,7 @@ impl Picks {
         pressed
     }
 
-    fn card(&self, ui: &mut Ui, p: &Pick, number: Option<usize>) -> Option<Pressed> {
+    fn card(&self, ui: &mut Ui, p: &Pick, i: usize, top50: bool) -> Option<Pressed> {
         let (rect, resp) = ui.allocate_exact_size(vec2(152.0, 196.0), Sense::click());
         if !ui.is_rect_visible(rect) {
             return None;
@@ -253,22 +263,19 @@ impl Picks {
         spotify_dot(&painter, c, if b.hovered() { 10.0 } else { 8.5 });
 
         let clip = painter.with_clip_rect(Rect::from_min_max(pos2(cover.left(), cover.bottom()), pos2(cover.right(), rect.bottom())).intersect(painter.clip_rect()));
-        let title = match number {
-            Some(n) => format!("{n}. {}", p.title),
-            None => p.title.clone(),
-        };
+        let title = if top50 { format!("{}. {}", i + 1, p.title) } else { p.title.clone() };
         clip.text(pos2(cover.left(), cover.bottom() + 16.0), Align2::LEFT_CENTER, title, bold(13.5), theme::text());
         clip.text(pos2(cover.left(), cover.bottom() + 34.0), Align2::LEFT_CENTER, &p.artist, FontId::proportional(12.0), theme::subtle());
 
         if b.clicked() {
             return Some(Pressed::Link(p.link()));
         }
-        let what = if own.is_some() { "Plays your copy" } else { "Opens in Spotify" };
+        let what = if own.is_some() { "Plays your copy" } else { "Plays here, from Spotify" };
         let clicked = resp.clicked();
         if !b.hovered() {
             resp.on_hover_text(format!("{}\n{}\n{what}", p.title, p.artist));
         }
-        clicked.then(|| own.map_or_else(|| Pressed::Link(p.link()), |path| Pressed::Own(path.clone())))
+        clicked.then(|| own.map_or(Pressed::Play(top50, i), |path| Pressed::Own(path.clone())))
     }
 }
 
@@ -350,7 +357,7 @@ mod tests {
                 }
                 let _ = ctx.run(input, |ctx| {
                     egui::Area::new("t".into()).fixed_pos(Pos2::ZERO).show(ctx, |ui| {
-                        if let Some(x) = p.card(ui, &mine, None) {
+                        if let Some(x) = p.card(ui, &mine, 0, false) {
                             got = Some(x);
                         }
                     });
@@ -363,6 +370,21 @@ mod tests {
         assert!(matches!(click(cover, button_center(cover)), Some(Pressed::Link(l)) if l.ends_with(&mine.id)));
         assert!(matches!(click(cover, cover.center()), Some(Pressed::Own(_))));
         p.owned.clear();
+        let cover_again = {
+            let mut got = None;
+            for down in [None, Some(true), Some(false)] {
+                let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 700.0))), ..Default::default() };
+                input.events.push(egui::Event::PointerMoved(cover.center()));
+                if let Some(pressed) = down {
+                    input.events.push(egui::Event::PointerButton { pos: cover.center(), button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+                }
+                let _ = ctx.run(input, |ctx| {
+                    egui::Area::new("t".into()).fixed_pos(Pos2::ZERO).show(ctx, |ui| got = p.card(ui, &mine, 0, false).or(got.take()));
+                });
+            }
+            got
+        };
+        assert!(matches!(cover_again, Some(Pressed::Play(false, 0))));
         let mut p2 = p;
         // and the whole page draws, with nothing clicked
         let _ = ctx.run(egui::RawInput::default(), |ctx| {

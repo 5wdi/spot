@@ -19,6 +19,7 @@ sha2 = "0.10"
 ureq = { version = "2", features = ["json"] }
 egui_extras = { version = "0.29", features = ["file", "image"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif"] }
+wry = { version = "0.58", default-features = false }
 symphonia = { version = "0.5", features = ["aac", "isomp4"] }
 
 [build-dependencies]

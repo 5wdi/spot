@@ -403,7 +403,7 @@ input[type=range]{flex:1;accent-color:var(--acc);height:20px}
 
 <section id="songs"><div class="wrap">
   <h2 class="rv">Songs <span class="black">we</span> like</h2>
-  <p class="lead sl">Press a cover to hear it in Spotify's player. The little green button opens it in Spotify.</p>
+  <p class="lead sl">Press a cover and it plays right here. The little green button opens it in Spotify.</p>
   <div class="sgrow" id="sg1" tabindex="0" aria-label="Songs we like"></div>
   <div class="sghead"><h3>Spotify Top 50</h3><span id="sgdate"></span><a href="https://open.spotify.com/playlist/37i9dQZEVXbMDoHDwVN2tF" target="_blank" rel="noopener">See today's</a></div>
   <div class="sgrow" id="sg2" tabindex="0" aria-label="Spotify Top 50"></div>
@@ -786,7 +786,7 @@ const sgCard = (p, i, n) => {
   cv.firstChild.src = p.art; cv.setAttribute("aria-label", `Play ${p.title} by ${p.artist}`);
   go.href = "https://open.spotify.com/track/" + p.id; go.setAttribute("aria-label", `Open ${p.title} in Spotify`);
   b.textContent = (n ? i + 1 + ". " : "") + p.title; s.textContent = p.artist; b.title = p.title;
-  cv.onclick = () => { stopCarol(); if (playing) toggle(); sfx("play"); const f = document.createElement("iframe"); f.src = `https://open.spotify.com/embed/track/${p.id}?theme=0`; f.allow = "autoplay; encrypted-media; clipboard-write"; f.title = `${p.title} on Spotify`; document.getElementById("sgframe").replaceChildren(f); document.getElementById("sgplay").hidden = false; };
+  cv.onclick = () => { stopCarol(); if (playing) toggle(); sfx("play"); const f = document.createElement("iframe"); f.src = `player.html#${p.id}`; f.allow = "autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture"; f.title = `${p.title} on Spotify`; document.getElementById("sgframe").replaceChildren(f); document.getElementById("sgplay").hidden = false; };
   return el;
 };
 document.getElementById("sgx").onclick = () => { document.getElementById("sgframe").replaceChildren(); document.getElementById("sgplay").hidden = true; };

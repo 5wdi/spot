@@ -15,6 +15,7 @@ mod paths;
 mod picks;
 mod settings_ui;
 mod shared;
+mod spotify;
 mod theme;
 
 use eframe::egui::{
@@ -908,6 +909,7 @@ struct SpotApp {
     lyrics: lyrics::State,
     chat: chat::Chat,
     picks: picks::Picks,
+    spotify: spotify::Player,
 }
 
 impl SpotApp {
@@ -979,6 +981,7 @@ impl SpotApp {
             lyrics: Default::default(),
             chat: chat::Chat::start(&cc.egui_ctx),
             picks: picks::Picks::new(),
+            spotify: Default::default(),
             applied: Some(settings.clone()),
             settings,
         };
@@ -1171,6 +1174,7 @@ impl SpotApp {
         self.queue = q;
         self.qpos = pos;
         self.queue_src = src;
+        self.spotify.close(); // one song at a time
         self.fail_streak = 0;
         self.play_current();
     }
@@ -1281,6 +1285,10 @@ impl SpotApp {
     }
 
     fn toggle_pause(&mut self) {
+        if self.spotify.active() {
+            self.spotify.toggle();
+            return;
+        }
         if let Some(s) = &self.sink {
             if self.paused {
                 s.play();
@@ -1328,6 +1336,8 @@ impl SpotApp {
                 }
             }
             Action::TogglePause => self.toggle_pause(),
+            Action::Next if self.spotify.active() => self.spotify.step(1),
+            Action::Prev if self.spotify.active() => self.spotify.step(-1),
             Action::Next => self.advance(false),
             Action::Prev => self.prev(),
             Action::ToggleShuffle => {
@@ -1569,6 +1579,10 @@ impl SpotApp {
     }
 
     fn ui_player(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        if self.spotify.active() {
+            self.ui_spotify_player(ui, acts);
+            return;
+        }
         let full = ui.max_rect();
         let p = ui.painter().clone();
         let cy = full.center().y;
@@ -1803,8 +1817,41 @@ impl SpotApp {
                     acts.push(Action::Play { list: vec![i], start: 0, src: View::Home });
                 }
             }
+            Some(picks::Pressed::Play(top50, at)) => {
+                if self.is_playing() {
+                    self.toggle_pause();
+                }
+                self.spotify.play(self.picks.list(top50).to_vec(), at);
+            }
             None => {}
         }
+    }
+
+    /// The bottom bar while a song plays in Spotify's player, which covers the middle of it.
+    fn ui_spotify_player(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let full = ui.max_rect();
+        let cy = full.center().y;
+        let p = ui.painter().clone();
+        for (icon, x, id, tip) in [(Icon::Prev, 30.0, "sp_prev", "Previous song"), (Icon::Next, 72.0, "sp_next", "Next song")] {
+            let c = pos2(full.left() + x, cy);
+            let r = icon_hit(ui, Rect::from_center_size(c, vec2(36.0, 36.0)), id).on_hover_text(tip);
+            paint_icon(&p, c, 15.0, icon, if r.hovered() { theme::text() } else { theme::subtle() });
+            if r.clicked() {
+                acts.push(if id == "sp_next" { Action::Next } else { Action::Prev });
+            }
+        }
+        let c = pos2(full.right() - 34.0, cy);
+        let x = icon_hit(ui, Rect::from_center_size(c, vec2(40.0, 40.0)), "sp_close").on_hover_text("Close Spotify's player");
+        let s = Stroke::new(2.0_f32, if x.hovered() { theme::text() } else { theme::subtle() });
+        p.line_segment([c + vec2(-6.0, -6.0), c + vec2(6.0, 6.0)], s);
+        p.line_segment([c + vec2(6.0, -6.0), c + vec2(-6.0, 6.0)], s);
+        if x.clicked() {
+            self.spotify.close();
+            return;
+        }
+        // Spotify's player is 80 high
+        let w = (full.width() - 200.0).min(820.0);
+        self.spotify.place(Rect::from_center_size(full.center(), vec2(w, 80.0)));
     }
 
     fn ui_folders(&self, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -2059,13 +2106,13 @@ fn tile(ui: &mut Ui, name: &str, sub: &str, art: Option<&str>) -> (bool, bool) {
 
 
 impl eframe::App for SpotApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.poll_scan();
         self.poll_cloud();
         let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
         self.chat.poll(ctx, self.view == View::Chat && !minimized);
         self.tick();
-        let rp = if self.settings.discord && self.loading.is_none() {
+        let rp = if self.settings.discord && self.loading.is_none() && !self.spotify.active() {
             self.now_info().map(|t| discord::Now {
                 title: t.title,
                 artist: t.artist,
@@ -2139,6 +2186,14 @@ impl eframe::App for SpotApp {
 
         for a in acts {
             self.apply(a);
+        }
+        if self.spotify.update(ctx, frame).is_err() {
+            // no web view on this PC: open the song in Spotify instead
+            let link = self.spotify.current().map(|p| p.link());
+            self.spotify.close();
+            if let Some(url) = link {
+                ctx.open_url(egui::OpenUrl::new_tab(url));
+            }
         }
         if self.dirty {
             self.save();
