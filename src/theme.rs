@@ -91,6 +91,8 @@ pub struct Settings {
     pub discord_app_id: String,
     /// look up covers online for songs that have none
     pub find_covers: bool,
+    /// "Songs we like" and Spotify's Top 50 on Home
+    pub show_picks: bool,
 }
 
 impl Default for Settings {
@@ -110,6 +112,7 @@ impl Default for Settings {
             discord: true,
             discord_app_id: DISCORD_APP_ID.into(),
             find_covers: true,
+            show_picks: true,
         }
     }
 }

@@ -244,6 +244,12 @@ impl SpotApp {
                     }
                 });
 
+                section(ui, "Home", |ui| {
+                    row(ui, "Songs from Spotify", |ui| {
+                        ui.checkbox(&mut s.show_picks, "Show \"Songs we like\" and Spotify's Top 50");
+                    });
+                });
+
                 section(ui, "Covers and lyrics", |ui| {
                     row(ui, "Find them for me", |ui| {
                         ui.checkbox(&mut s.find_covers, "Look up covers, lyrics and missing song names online");
