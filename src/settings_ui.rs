@@ -30,6 +30,25 @@ fn row(ui: &mut Ui, label: &str, body: impl FnOnce(&mut Ui)) {
     ui.add_space(6.0);
 }
 
+/// The sidebar width slider. The new width is used when you let go: changing it
+/// during the drag would move the slider itself away from the mouse.
+/// Returns the width being picked while dragging.
+fn width_slider(ui: &mut Ui, width: &mut f32) -> Option<f32> {
+    let id = ui.id().with("sidebar_width_pick");
+    let mut pick = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(*width);
+    let r = ui.add(egui::Slider::new(&mut pick, 190.0..=400.0).show_value(false));
+    ui.label(RichText::new(format!("{:.0}", pick)).color(theme::subtle()));
+    if r.dragged() {
+        ui.data_mut(|d| d.insert_temp(id, pick));
+        return Some(pick);
+    }
+    ui.data_mut(|d| d.remove::<f32>(id));
+    if r.changed() || r.drag_stopped() {
+        *width = pick;
+    }
+    None
+}
+
 /// A clickable preview of a color theme.
 fn preset_tile(ui: &mut Ui, name: &str, c: &Colors, selected: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(126.0, 64.0), Sense::click());
@@ -56,6 +75,11 @@ impl SpotApp {
     /// Applies any changed settings and saves them.
     pub(crate) fn apply_settings(&mut self, ctx: &egui::Context) {
         if self.applied.as_ref() == Some(&self.settings) {
+            // saved once the mouse is let go, not on every step of a drag
+            if self.settings_unsaved && !ctx.input(|i| i.pointer.any_down()) {
+                theme::save(&self.settings);
+                self.settings_unsaved = false;
+            }
             return;
         }
         self.settings.fix();
@@ -64,7 +88,8 @@ impl SpotApp {
             self.applied_font = self.settings.font.clone();
         }
         theme::apply(ctx, &self.settings);
-        theme::save(&self.settings);
+        self.settings_unsaved = true;
+        ctx.request_repaint();
         self.applied = Some(self.settings.clone());
     }
 
@@ -161,7 +186,14 @@ impl SpotApp {
                         ui.radio_value(&mut s.player_top, true, "Top");
                     });
                     row(ui, "Sidebar width", |ui| {
-                        ui.add(egui::Slider::new(&mut s.sidebar_width, 190.0..=400.0).show_value(false));
+                        if let Some(w) = width_slider(ui, &mut s.sidebar_width) {
+                            // a line where the edge of the sidebar will be
+                            let screen = ui.ctx().screen_rect();
+                            let x = if s.sidebar_right { screen.right() - w - 16.0 } else { screen.left() + w + 16.0 };
+                            ui.ctx()
+                                .layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("sidebar_edge")))
+                                .vline(x, screen.y_range(), Stroke::new(2.0_f32, theme::accent()));
+                        }
                     });
                     row(ui, "Corner roundness", |ui| {
                         ui.add(egui::Slider::new(&mut s.rounding, 0.0..=20.0).show_value(false));
@@ -258,5 +290,68 @@ fn random_colors() -> Colors {
         text: hsv(0.05, 0.97),
         subtle: hsv(0.18, 0.72),
         accent: hsv(rng.gen_range(0.55..0.85), rng.gen_range(0.85..1.0)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Holds the mouse still on a sidebar width slider that sits next to the
+    /// sidebar. Returns the width on every frame of the drag, then after letting go.
+    fn hold_still(slider: fn(&mut Ui, &mut f32)) -> (Vec<f32>, f32) {
+        let ctx = egui::Context::default();
+        let mut width = 250.0_f32;
+        let mut at = Pos2::ZERO;
+        let mut frame = |events: Vec<egui::Event>, width: &mut f32| {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 700.0))),
+                events,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| {
+                egui::SidePanel::left("side").resizable(false).exact_width(*width).show(ctx, |_| {});
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    at = ui.cursor().min;
+                    slider(ui, width);
+                });
+            });
+            at
+        };
+        frame(vec![], &mut width);
+        let mouse = frame(vec![], &mut width) + vec2(60.0, 9.0);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: mouse,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        frame(vec![egui::Event::PointerMoved(mouse)], &mut width);
+        frame(vec![button(true)], &mut width);
+        let mut seen = vec![];
+        for _ in 0..8 {
+            frame(vec![egui::Event::PointerMoved(mouse)], &mut width);
+            seen.push(width);
+        }
+        frame(vec![button(false)], &mut width);
+        frame(vec![], &mut width);
+        (seen, width)
+    }
+
+    #[test]
+    fn width_slider_stays_still() {
+        // the old way: the page moves under the mouse, so the width keeps jumping
+        let (old, _) = hold_still(|ui, w| {
+            ui.add(egui::Slider::new(w, 190.0..=400.0).show_value(false));
+        });
+        println!("old way: {old:?}");
+        assert!(old.windows(2).any(|p| (p[0] - p[1]).abs() > 5.0), "the glitch should show up: {old:?}");
+
+        let (new, end) = hold_still(|ui, w| {
+            width_slider(ui, w);
+        });
+        println!("new way: {new:?}, after letting go: {end}");
+        assert!(new.iter().all(|w| *w == 250.0), "moved during the drag: {new:?}");
+        assert!(end > 300.0 && end < 340.0, "width wasn't used after letting go: {end}");
     }
 }
