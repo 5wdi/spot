@@ -22,6 +22,9 @@ pub const SONGS_ON: bool = false;
 pub const MAX_BYTES: u64 = 25 * 1024 * 1024;
 pub const EXTS: &[&str] = &["mp3", "m4a", "flac", "wav", "ogg"];
 
+/// Whether the live chat is part of spot. Off for now; `true` brings it all back.
+pub const CHAT_ON: bool = false;
+
 pub fn configured() -> bool {
     !server().is_empty() && !public_key().is_empty()
 }

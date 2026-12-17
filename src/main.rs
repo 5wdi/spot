@@ -1478,7 +1478,7 @@ impl SpotApp {
                 "search" => View::Search,
                 "songs" => View::Songs,
                 "liked" => View::Liked,
-                "chat" if !community::configured() => continue, // no chat server yet
+                "chat" if !community::CHAT_ON || !community::configured() => continue,
                 "chat" => View::Chat,
                 _ => View::Community,
             };

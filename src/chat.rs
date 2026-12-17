@@ -519,7 +519,7 @@ impl Chat {
         let (tx, crx) = channel();
         let (etx, rx) = channel();
         let (open, cancel) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
-        if community::configured() {
+        if community::CHAT_ON && community::configured() {
             let (o, c, ctx) = (open.clone(), cancel.clone(), ctx.clone());
             std::thread::spawn(move || worker(crx, etx, o, c, ctx));
         }

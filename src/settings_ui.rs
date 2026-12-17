@@ -280,6 +280,7 @@ impl SpotApp {
                         }
                     });
                 });
+                ui.label(RichText::new(concat!("spot ", env!("CARGO_PKG_VERSION"))).color(theme::subtle()));
                 ui.add_space(20.0);
             });
         });
@@ -348,6 +349,17 @@ mod tests {
         frame(vec![button(false)], &mut width);
         frame(vec![], &mut width);
         (seen, width)
+    }
+
+    #[test]
+    fn chat_tab_follows_its_switch() {
+        // settings saved by a version that had the chat
+        let mut s = Settings::default();
+        s.tabs.retain(|t| t.id != "chat");
+        s.tabs.insert(0, theme::TabCfg { id: "chat".into(), shown: true });
+        s.fix();
+        assert_eq!(s.tabs.iter().any(|t| t.id == "chat"), community::CHAT_ON);
+        assert!(s.tabs.iter().any(|t| t.id == "home"));
     }
 
     #[test]

@@ -218,7 +218,7 @@ impl SpotApp {
                 });
             }
             Action::AdminOpen => {
-                if community::configured() {
+                if (community::CHAT_ON || community::SONGS_ON) && community::configured() {
                     self.admin_open = true;
                 }
             }

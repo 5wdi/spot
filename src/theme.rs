@@ -59,6 +59,11 @@ pub const TABS: &[(&str, &str, &str)] = &[
     ("chat", "💬", "Chat"),
 ];
 
+/// The tabs this version has.
+fn tabs() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> {
+    TABS.iter().filter(|t| t.0 != "chat" || crate::community::CHAT_ON)
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct TabCfg {
     pub id: String,
@@ -99,7 +104,7 @@ impl Default for Settings {
             player_top: false,
             sidebar_width: 250.0,
             show_playlists: true,
-            tabs: TABS.iter().map(|t| TabCfg { id: t.0.into(), shown: true }).collect(),
+            tabs: tabs().map(|t| TabCfg { id: t.0.into(), shown: true }).collect(),
             sidebar_color: None,
             player_color: None,
             discord: true,
@@ -115,8 +120,8 @@ pub const DISCORD_APP_ID: &str = "1582175680865763330";
 impl Settings {
     /// Keeps the tab list complete if spot gained or lost tabs since it was saved.
     pub fn fix(&mut self) {
-        self.tabs.retain(|t| TABS.iter().any(|x| x.0 == t.id));
-        for t in TABS {
+        self.tabs.retain(|t| tabs().any(|x| x.0 == t.id));
+        for t in tabs() {
             if !self.tabs.iter().any(|x| x.id == t.0) {
                 self.tabs.push(TabCfg { id: t.0.into(), shown: true });
             }
