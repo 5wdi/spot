@@ -125,6 +125,41 @@ nav a.l:hover{color:var(--ink)}
 #ring{z-index:0}
 .drip{position:absolute;left:0;top:100%;width:100%;height:46px;z-index:-1;display:block}
 
+/* the 3D village: the page holds still while the camera flies through it */
+#world{position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:none;opacity:0;transition:opacity 1.4s}
+.caps,.more{display:none}
+.has3d #world{display:block;-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}
+.has3d #world.up{opacity:1}
+.has3d #trip{height:760vh}
+.has3d .scene{position:sticky;top:68px;min-height:0;height:calc(100vh - 68px);height:calc(100svh - 68px);align-items:center;background:radial-gradient(120% 80% at 70% 10%,#1c2a63,#0a1027 70%)}
+.has3d .scene::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(6,10,28,.72),rgba(6,10,28,.28) 42%,transparent 62%)}
+.has3d .sky,.has3d .aur,.has3d .moon,.has3d .ridge,.has3d .drip,.has3d #features{display:none}
+.has3d .hero{padding-block:20px 40px;transform:translateY(calc(var(--sy,0)*-.35px));opacity:calc(1 - var(--sy,0)/520)}
+.has3d .away .hero{visibility:hidden}
+.has3d.trip #sleigh{display:none}
+.has3d .more{position:absolute;bottom:20px;left:50%;translate:-50% 0;display:grid;justify-items:center;gap:2px;font-weight:600;font-size:15px;text-shadow:0 1px 8px #0b1230;opacity:calc(1 - var(--sy,0)/200);animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(7px)}}
+.has3d .caps{display:block;position:absolute;inset:0;pointer-events:none}
+.cp{position:absolute;top:50%;left:max(5vw,calc((100vw - 1240px)/2 + 5vw));width:min(440px,40vw);translate:0 -50%;opacity:0;transform:translateY(46px);transition:opacity .16s,transform .3s;text-shadow:0 2px 18px rgba(4,8,26,.85)}
+.cp.on{opacity:1;transform:none;transition:opacity .4s .16s,transform .7s .16s cubic-bezier(.2,.9,.25,1)}.cp.past{transform:translateY(-46px)}
+.cp svg{width:44px;height:44px;color:var(--gold)}
+.cp h3{font:800 clamp(34px,4.4vw,62px)/1 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:14px 0 12px;text-wrap:balance}
+.cp p{margin:0;font-size:clamp(17px,1.5vw,21px);color:#dbe3f8}
+.cp.end h3{font-family:"UnifrakturCook",serif;letter-spacing:0;color:var(--gold);font-size:clamp(44px,6vw,86px)}
+@media(max-width:860px){.has3d .hero{padding-block:6px 76px;gap:4px}.has3d .logo3d{max-width:min(160px,20svh)}.has3d .hero p{margin-bottom:18px}.has3d .scene::after{background:linear-gradient(180deg,rgba(6,10,28,.1),rgba(6,10,28,.72) 45%);transition:opacity .5s}.has3d .away::after{opacity:0}.has3d .more{left:auto;right:20px;translate:none;bottom:22px;font-size:14px}.cp{top:auto;bottom:84px;left:16px;right:16px;width:auto;translate:none;background:rgba(9,14,36,.82);border:1px solid var(--line);border-radius:18px;padding:18px 20px}.cp svg{width:30px;height:30px}.cp h3{margin:8px 0 6px;font-size:28px}.cp.end h3{font-size:40px}}
+@media(max-width:860px) and (max-height:700px){.has3d .logo3d{display:none}}
+.days{margin-top:10px;font-weight:600;color:var(--gold);text-shadow:0 1px 8px #0b1230}
+
+/* carols */
+#tune{position:fixed;left:16px;bottom:16px;z-index:25;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 18px 0 14px;border-radius:999px;border:1px solid rgba(255,200,87,.5);background:rgba(9,14,34,.9);font-weight:600;font-size:15px}
+#tune:hover{border-color:var(--gold)}
+#tune svg{color:var(--gold)}
+#tune.on svg{animation:rock .63s ease-in-out infinite alternate}
+@keyframes rock{from{transform:rotate(-14deg)}to{transform:rotate(14deg) scale(1.12)}}
+/* while a carol plays the strings of lights flash on the notes */
+.show .lights .p1,.show .lights .p2,.show .lights .p3{animation:none;opacity:.14;transition:opacity .22s}
+.show[data-b="0"] .lights .p1,.show[data-b="1"] .lights .p2,.show[data-b="2"] .lights .p3{opacity:1;transition:none}
+
 /* sections */
 section{position:relative;padding-block:clamp(64px,10vw,140px)}
 h2{font:800 clamp(34px,5vw,66px)/1.02 "Inter Tight",sans-serif;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
@@ -295,7 +330,7 @@ input[type=range]{flex:1;accent-color:var(--acc);height:20px}
   </details>
   <nav>
     <a class="l" href="#new">What's new</a>
-    <a class="l" href="#features">Features</a>
+    <a class="l" id="tofeat" href="#features">Features</a>
     <button id="flk" class="rb" aria-label="Snow and lights on or off" title="Snow and lights"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.500l3.300-.9L5.400 6.300M21 13.500l-3.300.9.900 3.300M21 10.500l-3.300-.9.900-3.300M3 13.500l3.300.9-.9 3.300"/></svg></button>
     <button id="snd" class="rb" aria-label="Sound effects on or off" title="Sound effects"></button>
     <a class="dl" data-dl href="#download">Download</a>
@@ -305,8 +340,11 @@ input[type=range]{flex:1;accent-color:var(--acc);height:20px}
 <svg id="sleigh" viewBox="0 0 86 34" aria-hidden="true"><g><g fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round"><path d="M3 30h31q7 0 7-7"/><path d="M11 30v-6M28 30v-6"/><path d="M36 17 58 15" stroke-width="1.200"/></g><path d="M3 10q1 14 11 14h15q8 0 9-10l-9 1q-3 3-8 3-8 0-9-9-4-5-9 1z" fill="#c81e3a"/><path d="M8 9q-1-7 6-8 8 0 9 8l-2 7h-9z" fill="#8a5a2b"/><path d="M24 15q0-8 5-8t4 8z" fill="#d92746"/><circle cx="29.500" cy="6" r="3" fill="#f5d0b5"/><path d="M26.500 5q3-6 8-1z" fill="#d92746"/><path d="M56 18q0-4 5-4h7q3 0 5-6l3 1 5 3-1 3h-4l-2 5q-1 3-4 3h-8q-5 0-6-5z" fill="#a9733f"/><path d="M58 21l-3 9M62 22l1 8M70 22l-2 8M73 21l4 7" stroke="#a9733f" stroke-width="2" stroke-linecap="round"/><path d="M75 8l-2-6M74 5l-3-1M77 8l2-6M78 5l3-1" stroke="#e0c08f" stroke-width="1.300" stroke-linecap="round"/><circle cx="82" cy="12.500" r="2.300" fill="#ff4d5e"/></g></svg>
 </header>
 
+<button id="tune" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Play carols</span></button>
 <main id="top">
+<div id="trip" data-p>
 <div class="scene" id="scene">
+  <canvas id="world" aria-hidden="true"></canvas>
   <div class="sky"></div><div class="aur"></div><div class="moon"></div>
   <svg class="ridge r1" id="r1" viewBox="0 0 1600 330" aria-hidden="true"></svg>
   <svg class="ridge r2" id="r2" viewBox="0 0 1600 330" aria-hidden="true"></svg>
@@ -321,11 +359,15 @@ input[type=range]{flex:1;accent-color:var(--acc);height:20px}
         <a class="ghost" href="#try">Try it in your browser</a>
       </div>
       <div class="meta" id="ver">Free for Windows 10 and 11</div>
+      <div class="days" id="days"></div>
     </div>
     <div class="logo3d" id="logo3d"><div class="lights" id="ring" style="inset:0"></div><div class="card" id="lcard" role="img" aria-label="spot logo wearing a Santa hat"><div class="sglow"></div><div class="sshadow"></div><div class="s3"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><b></b></div>
       <svg class="hat" viewBox="0 0 220 170"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a5f"/><stop offset="1" stop-color="#9c1029"/></linearGradient></defs><path d="M34 128C40 60 78 14 128 14c38 0 66 24 74 62-22-20-34-18-38-8 10 18 18 38 20 60z" fill="url(#hg)"/><path d="M164 68c-14-12-30-16-44-14" fill="none" stroke="#7d0c20" stroke-width="3" stroke-linecap="round" opacity=".6"/><path d="M22 132c-4-14 10-22 20-16 8-10 24-10 30-2 10-8 26-8 32 0 10-8 26-6 32 2 10-8 24-4 28 4 12-4 24 6 20 18-2 14-16 18-26 12-8 8-22 8-30 2-10 8-24 8-32 0-10 8-26 8-34 0-12 6-36 0-40-20z" fill="#f7faff"/><circle cx="203" cy="84" r="17" fill="#f7faff"/></svg>
     </div></div>
   </div>
+  <div class="caps" id="caps"></div>
+  <div class="more" aria-hidden="true">Scroll to fly in<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></div>
+</div>
 </div>
 
 <section id="try" style="padding-top:clamp(110px,13vw,190px)"><svg class="drip" style="top:-1px" id="drip" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap">
@@ -424,41 +466,100 @@ fetch("version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).the
 }).catch(() => {});
 document.getElementById("yr").textContent = new Date().getFullYear();
 
-// ---------- sound effects (made live, no files)
-let AC = null, master = null, sfxOn = true;
+// ---------- sound: bells, sleigh bells, snow and carols, all made live (no files)
+let later = 0; // shifts sounds made inside a scheduled carol note
+let AC = null, master = null, room = null, hiss = null, sfxOn = true, woke = false;
 try { sfxOn = localStorage.getItem("spot-sfx") !== "0"; } catch (e) {}
+const wake = () => { woke = true; if (sfxOn) try { ac(); } catch (e) {} };
+for (const t of ["pointerdown", "keydown"]) addEventListener(t, wake, {once: true, capture: true}); // browsers only allow sound after a click or key
 const ac = () => {
-  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); }
+  if (!AC) {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const squash = AC.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 5; squash.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = 1.35; master.connect(squash);
+    // a snowy hall: two seconds of fading noise used as an echo
+    const n = AC.sampleRate * 2.2 | 0, b = AC.createBuffer(2, n, AC.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let k = 0; for (let i = 0; i < n; i++) { k += (Math.random() * 2 - 1 - k) * (.75 - .55 * i / n); d[i] = k * Math.pow(1 - i / n, 2.6); } }
+    room = AC.createConvolver(); room.buffer = b; const wet = AC.createGain(); wet.gain.value = .5; room.connect(wet); wet.connect(master);
+    hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
   if (AC.state === "suspended") AC.resume();
   return AC;
 };
-const tone = (f, t0, dur, type = "sine", vol = .12, f2) => {
-  const c = ac(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
-  o.type = type; o.frequency.setValueAtTime(f, t);
-  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+const out = (g, echo = .5, pan = 0) => { let o = g; if (pan && AC.createStereoPanner) { o = AC.createStereoPanner(); o.pan.value = pan; g.connect(o); } o.connect(master); if (echo) { const e = AC.createGain(); e.gain.value = echo; o.connect(e); e.connect(room); } };
+// a struck bell: the overtones of real bells, high ones fading first
+const bell = (f, t = 0, vol = .1, len = 1.6, {echo = .6, pan = 0, parts = [[1, 1], [2.01, .42], [3.02, .2], [5.43, .13], [8.1, .05]]} = {}) => {
+  const c = ac(), at = c.currentTime + t + later, g = c.createGain(); g.gain.value = vol; out(g, echo, pan);
+  for (const [m, a] of parts) { if (f * m > 15000) continue; const o = c.createOscillator(), e = c.createGain(), l = len / Math.pow(m, .65); o.frequency.value = f * m; e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(a, at + .003); e.gain.exponentialRampToValueAtTime(.0004, at + l); o.connect(e); e.connect(g); o.start(at); o.stop(at + l + .05); }
 };
+const puff = (t, len, vol, type, f, q = 1, f2 = f, {attack = .004, echo = .25, pan = 0} = {}) => { // shaped noise: snow, wind, paper
+  const c = ac(), at = c.currentTime + t + later, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = hiss; s.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, at); fl.frequency.exponentialRampToValueAtTime(f2, at + len);
+  g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + attack); g.gain.exponentialRampToValueAtTime(.0001, at + len); s.connect(fl); fl.connect(g); out(g, echo, pan); s.start(at, Math.random() * .7); s.stop(at + len + .02);
+};
+const jing = (t = 0, vol = .05, pan = 0) => { for (const f of [5210, 6130, 7040, 8370, 9480]) bell(f * (.985 + Math.random() * .03), t + Math.random() * .014, vol * .3, .24, {echo: .3, pan, parts: [[1, 1], [1.34, .5]]}); puff(t, .09, vol * .8, "highpass", 7600, .7, 9000, {pan}); };
+const crunch = (t = 0, vol = .16) => { for (let i = 0; i < 5; i++) puff(t + i * .017 + Math.random() * .012, .05, vol * (.5 + Math.random() * .5), "bandpass", 900 + Math.random() * 1700, 1.6, 500, {echo: .08}); };
+const thump = (f, t, vol, f2 = f * .45, len = .16) => { const c = ac(), at = c.currentTime + t + later, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f2, at + len); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.0005, at + len); o.connect(g); out(g, .15); o.start(at); o.stop(at + len + .02); };
+const N = n => 261.63 * Math.pow(2, n / 12); // notes counted from middle C
+const SCALE = [12, 14, 16, 19, 21, 24, 26, 28, 31, 33]; let walk = 0;
 const SFX = {
-  hover: () => tone(1800, 0, .05, "sine", .025),
-  click: () => { tone(1300, 0, .06, "sine", .08, 1000); tone(2600, 0, .04, "triangle", .02); },
-  page: () => { tone(620, 0, .12, "sine", .07, 760); tone(930, .06, .14, "sine", .06); },
-  like: () => [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * .06, .3, "sine", .07)),
-  unlike: () => tone(740, 0, .18, "sine", .07, 440),
-  play: () => { tone(523, 0, .14, "sine", .08); tone(784, .05, .18, "sine", .07); },
-  pause: () => { tone(784, 0, .14, "sine", .07); tone(523, .05, .18, "sine", .07); },
-  lock: () => { tone(330, 0, .25, "triangle", .07, 220); tone(660, .08, .3, "sine", .05); },
-  dl: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .05, .4, "sine", .06)),
+  hover: () => { walk = Math.max(0, Math.min(9, walk + (Math.random() < .5 ? -1 : 1))); bell(N(SCALE[walk]), 0, .022, .5, {echo: .9}); },
+  click: () => { crunch(0, .1); bell(N(24), .01, .035, .6); },
+  snow: () => crunch(0, .13),
+  page: () => { puff(0, .3, .05, "bandpass", 500, .8, 3200, {attack: .12}); bell(N(19), .08, .05, .9); bell(N(24), .15, .05, 1.1); },
+  like: () => { [12, 16, 19, 24, 28].forEach((n, i) => bell(N(n), i * .055, .06, 1.2, {pan: i * .2 - .4})); jing(.28, .05); },
+  unlike: () => { bell(N(19), 0, .05, .7); bell(N(15), .09, .05, .9); },
+  play: () => { jing(0, .05); bell(N(12), .02, .06, 1); bell(N(19), .09, .06, 1.2); },
+  pause: () => { bell(N(19), 0, .05, .7); bell(N(12), .08, .05, .9); },
+  lock: () => { for (const [t, f] of [[0, 190], [.11, 170], [.22, 205]]) { thump(f, t, .2); puff(t, .06, .09, "bandpass", 1500, 1.2); } bell(N(15), .34, .05, 1.2); },
+  open: () => { for (let i = 0; i < 7; i++) puff(i * .045 + Math.random() * .02, .08, .12, "highpass", 2200 + Math.random() * 2500, .8, 1400); thump(130, .36, .42, 420, .13); [0, 4, 7, 12, 16, 19, 24, 28, 31].forEach((n, i) => bell(N(n + 12), .4 + i * .05, .055, 1.9, {pan: i % 2 ? .5 : -.5})); jing(.42, .08); jing(.62, .06); },
+  star: () => { [0, 7, 12, 16, 19, 24].forEach((n, i) => bell(N(n), i * .03, .08, 3.6, {echo: 1})); [24, 28, 31, 36, 40].forEach((n, i) => bell(N(n), .16 + i * .07, .035, 2.4, {echo: 1, pan: i * .3 - .6})); },
+  santa: () => { for (let i = 0; i < 8; i++) jing(i * .16, i % 2 ? .05 : .085, -.8 + i * .22); puff(0, 1.3, .07, "bandpass", 350, .7, 1800, {attack: .6}); [0, 1, 2].forEach(i => thump([150, 138, 128][i], .25 + i * .27, .2, [105, 98, 90][i], .2)); },
+  dl: () => { for (let i = 0; i < 4; i++) jing(i * .15, .08); [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => bell(N(n + 5), i * .07, .075, 1.8)); [5, 12, 17, 21, 24].forEach(n => bell(N(n), .56, .06, 3.2, {echo: 1})); },
 };
-const sfx = k => { if (sfxOn) try { SFX[k](); } catch (e) {} };
-const snd = document.getElementById("snd");
+const sfx = k => { if (sfxOn && woke) try { SFX[k](); } catch (e) {} };
+
+// ---------- carols, all old enough to belong to everyone. Each note is [steps above middle C, beats]
+const J1 = [[4, 1], [4, 1], [4, 2], [4, 1], [4, 1], [4, 2], [4, 1], [7, 1], [0, 1.5], [2, .5], [4, 4], [5, 1], [5, 1], [5, 1.5], [5, .5], [5, 1], [4, 1], [4, 1], [4, .5], [4, .5]];
+const JINGLE = [...J1, [4, 1], [2, 1], [2, 1], [4, 1], [2, 2], [7, 2], ...J1, [7, 1], [7, 1], [5, 1], [2, 1], [0, 4]];
+const D1 = [[7, 1.5], [5, .5], [4, 1], [2, 1], [0, 1], [2, 1], [4, 1], [0, 1], [2, .5], [4, .5], [5, .5], [2, .5], [4, 1.5], [2, .5], [0, 1], [-1, 1], [0, 2]];
+const CAROLS = [
+  {name: "Jingle Bells", bpm: 190, bar: 4, notes: JINGLE, chords: "C C C C F C D G C C C C F C G C"},
+  {name: "Deck the Halls", bpm: 168, bar: 4, notes: [...D1, ...D1, [2, 1.5], [4, .5], [5, 1], [2, 1], [4, 1.5], [5, .5], [7, 1], [2, 1], [4, .5], [6, .5], [7, 1], [9, .5], [11, .5], [12, 1], [11, 1], [9, 1], [7, 2], [7, 1.5], [5, .5], [4, 1], [2, 1], [0, 1], [2, 1], [4, 1], [0, 1], [9, .5], [9, .5], [9, .5], [9, .5], [7, 1.5], [5, .5], [4, 1], [2, 1], [0, 2]], chords: "C C G C C C G C G C C G C C F C"},
+  {name: "Silent Night", bpm: 96, bar: 3, notes: [[7, 1.5], [9, .5], [7, 1], [4, 3], [7, 1.5], [9, .5], [7, 1], [4, 3], [14, 2], [14, 1], [11, 3], [12, 2], [12, 1], [7, 3], [9, 2], [9, 1], [12, 1.5], [11, .5], [9, 1], [7, 1.5], [9, .5], [7, 1], [4, 3], [9, 2], [9, 1], [12, 1.5], [11, .5], [9, 1], [7, 1.5], [9, .5], [7, 1], [4, 3], [14, 2], [14, 1], [17, 1.5], [14, .5], [11, 1], [12, 3], [16, 3], [12, 1], [7, 1], [4, 1], [7, 1.5], [5, .5], [2, 1], [0, 3]], chords: "C C C C G G C C F F C C F F C C G G C C C G C"},
+];
+const CH = {C: [-12, 0, 4, 7], F: [-7, 0, 5, 9], G: [-5, -1, 2, 7], D: [-10, 2, 6, 9]};
+let beat = 0; const hits = []; // hits: when each note lands, so the lights can flash with it
+const carol = {
+  on: false, i: 0, timer: 0,
+  start() { ac(); this.on = true; this.bus = AC.currentTime; this.song(AC.currentTime + .15); },
+  stop() { this.on = false; clearInterval(this.timer); hits.length = 0; },
+  song(t0) {
+    const s = CAROLS[this.i % CAROLS.length], q = 60 / s.bpm, ev = []; let b = 0;
+    for (const [n, l] of s.notes) { ev.push([b, () => { bell(N(n + 12), 0, .1, 1.5, {echo: .8, pan: n / 40}); bell(N(n + 24), .012, .022, .8, {echo: .8}); }, 1]); b += l; }
+    const total = b;
+    s.chords.split(" ").forEach((c, k) => { const [bass, ...tri] = CH[c], at = k * s.bar; ev.push([at, () => { bell(N(bass), 0, .12, 1.7, {echo: .3, parts: [[1, 1], [2, .3], [3, .08]]}); }]); for (let i = 1; i < s.bar; i++) ev.push([at + i, () => { const n = tri[(i - 1) % 3]; bell(N(n), 0, .035, .7, {parts: [[1, 1], [2, .25]]}); bell(N(tri[i % 3]), 0, .03, .7, {parts: [[1, 1], [2, .25]]}); }]); for (let i = 0; i < s.bar; i++) ev.push([at + i, () => jing(0, s.bar === 3 ? .014 : i % 2 ? .05 : .026, .3)]); });
+    ev.sort((a, b) => a[0] - b[0]); let k = 0; clearInterval(this.timer); this.name = s.name; showCarol();
+    this.timer = setInterval(() => {
+      // a late timer (hidden tab) skips ahead instead of playing a pile of notes at once
+      while (k < ev.length && t0 + ev[k][0] * q < AC.currentTime + .25) { const [at, play, lead] = ev[k++], wait = t0 + at * q - AC.currentTime; if (wait < -.12) continue; later = Math.max(0, wait); play(); later = 0; if (lead) hits.push(t0 + at * q); }
+      if (k >= ev.length && AC.currentTime > t0 + total * q + .9) { this.i++; this.song(AC.currentTime + .4); }
+    }, 60);
+  },
+};
+
+const snd = document.getElementById("snd"), tune = document.getElementById("tune");
 const drawSnd = () => { snd.innerHTML = sfxOn
   ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>'
   : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>'; };
+const showCarol = () => { tune.classList.toggle("on", carol.on); tune.setAttribute("aria-pressed", carol.on); tune.querySelector("span").textContent = carol.on ? carol.name : "Play carols"; };
+const stopCarol = () => { if (carol.on) { carol.stop(); showCarol(); } };
+tune.onclick = () => { if (carol.on) stopCarol(); else { if (playing) toggle(); carol.start(); showCarol(); } };
 drawSnd();
-snd.onclick = () => { sfxOn = !sfxOn; try { localStorage.setItem("spot-sfx", sfxOn ? "1" : "0"); } catch (e) {} drawSnd(); sfx("click"); };
-document.addEventListener("pointerover", e => { const b = e.target.closest("button,a"); if (b && b !== document.__lastHover) { document.__lastHover = b; sfx("hover"); } });
+snd.onclick = () => { sfxOn = !sfxOn; try { localStorage.setItem("spot-sfx", sfxOn ? "1" : "0"); } catch (e) {} drawSnd(); if (!sfxOn) stopCarol(); sfx("click"); };
+document.addEventListener("pointerover", e => { const b = e.target.closest("button,a"); if (b !== document.__lastHover) { document.__lastHover = b; if (b && e.pointerType === "mouse") sfx("hover"); } });
+document.addEventListener("click", e => { if (e.target.closest("a:not([data-dl]),summary")) sfx("click"); else if (!e.target.closest("a,button,input,.app,.imp")) sfx("snow"); });
 for (const a of document.querySelectorAll("[data-dl]")) a.addEventListener("click", e => { sfx("dl"); burst(e.clientX, e.clientY, 40); });
+
 
 // ---------- Christmas: lights, snow, trees and everything that follows the scroll
 const root = document.documentElement, NS = "http://www.w3.org/2000/svg";
@@ -578,6 +679,8 @@ const hearts = (x, y) => { for (let i = 0; i < 14; i++) { const a = -Math.PI / 2
 addEventListener("pointerdown", e => burst(e.clientX, e.clientY, 9));
 
 // ---------- everything tied to the scroll position
+const TRIP = document.getElementById("trip"), caps = document.getElementById("caps");
+let trip = 0, lit3 = 0, sung = 0, sungAt = 0, opened = false;
 const $p = [...document.querySelectorAll("[data-p]")], tree = document.getElementById("tree"), star = document.getElementById("star");
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), FR = document.getElementById("frame"), GIFT = document.getElementById("gift");
 const NIGHT = [[0, 7, 11, 26], [.3, 9, 17, 40], [.5, 5, 28, 27], [.72, 26, 10, 30], [1, 12, 20, 48]]; // page color, top to bottom
@@ -596,17 +699,59 @@ const onScroll = y => {
     if (top > H * 1.4 || top + r.height < -H * .4) continue;
     el.style.setProperty("--p", clamp((H - top) / (H + r.height)).toFixed(4));
     if (el === FR) el.style.setProperty("--e", clamp((H - top) / (H * .75)).toFixed(3));
-    if (el === GIFT) el.style.setProperty("--o", clamp((H * .62 - top) / (H * .42)).toFixed(3));
+    if (el === GIFT) { const o = clamp((H * .62 - top) / (H * .42)); el.style.setProperty("--o", o.toFixed(3)); if (o > .55 && !opened) { opened = true; sfx("open"); const b = el.getBoundingClientRect(); for (let i = 0; i < 3; i++) setTimeout(() => burst(b.left + b.width / 2, b.top + b.height * .45, 26), 340 + i * 120); } else if (o < .1) opened = false; }
   }
+  if (world) { const r = TRIP.getBoundingClientRect(); trip = clamp((off - r.top + 68) / (r.height - H + 68)); fly(); return; }
   const tr = tree.getBoundingClientRect(), lit = Math.round(clamp((H * .55 - tr.top + off) / (tr.height - H * .55)) * (bulbs.length + 1));
-  if (lit !== lastLit) { bulbs.forEach((b, i) => b.classList.toggle("on", i < lit)); star.classList.toggle("on", lit > bulbs.length); lastLit = lit; }
+  if (lit !== lastLit) { bulbs.forEach((b, i) => b.classList.toggle("on", i < lit)); star.classList.toggle("on", lit > bulbs.length); sing(lit / (bulbs.length + 1)); lastLit = lit; }
 };
-let before = 0;
+// each stretch of the tree that lights up plays the next note of Jingle Bells, and the star ends it
+const sing = f => {
+  const n = Math.floor(f * (JINGLE.length + 1)), now = performance.now();
+  if (n > sung) { if (f >= 1) { if (!carol.on) sfx("star"); } else if (now - sungAt > 85 && sfxOn && woke && !carol.on) { sungAt = now; const k = JINGLE[Math.min(n, JINGLE.length) - 1][0]; bell(N(k + 12), 0, .085, 1.5, {echo: .9}); bell(N(k + 24), .01, .02, .8); jing(0, .022); } }
+  sung = n;
+};
+
+// ---------- the 3D village
+let rang = false, world = null, capEls = []; const FROM = .13, TO = .93;
+const fly = () => {
+  lit3 = trip < .1 ? 0 : clamp((trip - .1) / (.9 - .1)); sing(lit3);
+  if (trip < .02) rang = false; else if (trip > .1 && !rang) { rang = true; if (trip < .3 && !carol.on) sfx("santa"); } // sleigh bells as you fly in
+  scene.classList.toggle("away", trip > .1); root.classList.toggle("trip", trip < 1);
+  const k = trip < FROM ? -1 : Math.min(capEls.length - 1, Math.floor((trip - FROM) / (TO - FROM) * (capEls.length - 1)));
+  capEls.forEach((c, i) => { c.classList.toggle("on", i === k); c.classList.toggle("past", i < k); });
+};
+const can3d = !reduce && (() => { try { const c = document.createElement("canvas").getContext("webgl2"); if (!c) return false; c.getExtension("WEBGL_lose_context")?.loseContext(); return true; } catch (e) { return false; } })();
+if (can3d) {
+  root.classList.add("has3d");
+  Promise.race([import("./world.js"), new Promise((_, no) => setTimeout(() => no(new Error("too slow")), 15000))]).then(m => {
+    const c = document.getElementById("world"); world = m.start(c, {covers: ["covers/jane.jpg", "covers/shock.jpg", "covers/hood.jpg", "covers/vuitton.jpg"], phone: innerWidth < 800 || matchMedia("(pointer: coarse)").matches});
+    c.classList.add("up"); lastSoft = -1; sung = 1e3;
+  }).catch(e => { console.warn("3D village didn't load, showing the flat one", e); world = null; root.classList.remove("has3d"); lastSoft = -1; dress(); });
+}
+document.getElementById("tofeat").addEventListener("click", e => { if (!root.classList.contains("has3d")) return; e.preventDefault(); scrollTo({top: TRIP.offsetTop + (TRIP.offsetHeight - H) * .17, behavior: "smooth"}); });
+// Santa answers when you click him
+scene.addEventListener("click", e => { const s = world?.where(); if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y - 68) < 60) { sfx("santa"); burst(e.clientX, e.clientY, 30); } });
+const point = {nx: 0, ny: 0, wind: 0};
+addEventListener("pointermove", e => { point.nx = e.clientX / W * 2 - 1; point.ny = e.clientY / H * 2 - 1; });
+
+// sweep the mouse along the string of lights to play it
+const hangEl = document.getElementById("hang"); let lastBulb = -1;
+addEventListener("pointermove", e => { if (e.clientY < 66 || e.clientY > 104 || e.target.closest?.("button,a")) { lastBulb = -1; return; } const n = Math.floor(e.clientX / 46); if (n !== lastBulb) { lastBulb = n; if (sfxOn && woke) bell(N(SCALE[n % 10] + (n % 20 > 9 ? 12 : 0)), 0, .045, 1.1, {echo: .8, pan: clamp(e.clientX / W) * 1.4 - .7}); burst(e.clientX, 92, 2); } });
+
+// days left until Christmas, on the visitor's own calendar
+{ const n = new Date(), today = new Date(n.getFullYear(), n.getMonth(), n.getDate()), xmas = new Date(n.getFullYear(), 11, 25), left = Math.round((xmas - today) / 864e5);
+  document.getElementById("days").textContent = left > 0 && left < 60 ? `${left} ${left === 1 ? "day" : "days"} until Christmas` : left === 0 ? "Merry Christmas!" : left < 0 || n.getMonth() === 0 ? "Happy holidays!" : ""; }
+let before = 0, flash = 0;
 const frame = now => {
   const dt = Math.min(.05, (now - before) / 1000 || 0), was = soft; before = now;
   soft = reduce ? scrollY : soft + (scrollY - soft) * Math.min(1, dt * 11); if (Math.abs(scrollY - soft) < .3) soft = scrollY;
   if (soft !== lastSoft) { onScroll(soft); lastSoft = soft; }
-  const pull = soft - was; wind *= .955;
+  const pull = soft - was; wind *= .955; point.wind = wind;
+  if (carol.on) { while (hits.length && hits[0] <= AC.currentTime) { hits.shift(); beat = 1; root.dataset.b = flash = (flash + 1) % 3; } }
+  beat *= Math.pow(.004, dt);
+  const showing = carol.on && festive; if (root.classList.contains("show") !== showing) root.classList.toggle("show", showing);
+  if (world && trip < 1) world.draw(now, trip, lit3, Math.max(beat, level * .9), point);
   g.clearRect(0, 0, W, H); g2.clearRect(0, 0, W, H);
   if (festive) for (const p of flakes) {
     p.a += dt * p.s * 2;
@@ -672,6 +817,7 @@ const NEW = [
 const icon = i => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[i]}</svg>`;
 const news = document.getElementById("news"), sps = document.getElementById("sps");
 news.innerHTML = NEW.map(([i, h, p], n) => `<div class="ft snowy" style="--i:${n}">${icon(i)}<h3>${h}</h3><p>${p}</p></div>`).join("");
+caps.innerHTML = [...F, [null, "All lit up", "That's spot. Now try it yourself."]].map(([i, h, p]) => `<div class="cp${i ? "" : " end"}">${i ? icon(i) : ""}<h3>${h}</h3><p>${p}</p></div>`).join(""); capEls = [...caps.children];
 sps.innerHTML = F.map(([i, h, p]) => `<div class="sp">${icon(i)}<h3>${h}</h3><p>${p}</p></div>`).join("");
 news.addEventListener("pointermove", e => { const c = e.target.closest(".ft"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--x", e.clientX - r.left + "px"); c.style.setProperty("--y", e.clientY - r.top + "px"); });
 
@@ -694,6 +840,7 @@ const drip = () => {
 
 // lights and snow are drawn to fit, again whenever the page changes width
 const dress = () => {
+  world?.size();
   drip();
   hang(document.getElementById("hang"));
   circle(document.getElementById("ring"));
@@ -701,8 +848,8 @@ const dress = () => {
   document.querySelectorAll(".snowy").forEach((el, i) => cap(el, i + 3));
 };
 let lastW = 0;
-new ResizeObserver(() => { if (innerWidth !== lastW || innerHeight !== H) { const same = innerWidth === lastW; lastW = innerWidth; size(); lastSoft = -1; if (!same) dress(); } }).observe(root);
-addEventListener("resize", () => { if (innerHeight !== H) { size(); lastSoft = -1; } });
+new ResizeObserver(() => { if (innerWidth !== lastW || innerHeight !== H) { const same = innerWidth === lastW; lastW = innerWidth; size(); world?.size(); lastSoft = -1; if (!same) dress(); } }).observe(root);
+addEventListener("resize", () => { if (innerHeight !== H) { size(); world?.size(); lastSoft = -1; } });
 requestAnimationFrame(frame);
 
 // ---------- demo songs: the songs in spot (covers saved in covers/), playing 30-second previews
@@ -737,12 +884,12 @@ let cur = SONGS[0], shuffle = false, repeat = false;
 const liked = new Set([0]);
 const pos = () => audio.currentTime || 0;
 const play = (s, at = 0) => {
-  graph(); if (cur !== s || !audio.src) { cur = s; audio.src = s.src; }
+  stopCarol(); graph(); if (cur !== s || !audio.src) { cur = s; audio.src = s.src; }
   audio.currentTime = at;
   audio.play().then(() => { playing = true; renderPP(); }).catch(() => { playing = false; renderPP(); });
   playing = true; renderNP(); renderMain(); tintFor(s);
 };
-const toggle = () => { if (playing) { audio.pause(); playing = false; sfx("pause"); renderPP(); } else { if (!audio.src) { play(cur); } else { graph(); audio.play().catch(() => {}); playing = true; renderPP(); } sfx("play"); } };
+const toggle = () => { if (playing) { audio.pause(); playing = false; sfx("pause"); renderPP(); } else { stopCarol(); if (!audio.src) { play(cur); } else { graph(); audio.play().catch(() => {}); playing = true; renderPP(); } sfx("play"); } };
 const step2 = d => { const i = shuffle ? Math.floor(Math.random() * SONGS.length) : (cur.i + d + SONGS.length) % SONGS.length; play(SONGS[i]); sfx("click"); };
 audio.addEventListener("ended", () => repeat ? play(cur) : step2(1));
 audio.addEventListener("loadedmetadata", () => { if (isFinite(audio.duration)) { cur.dur = audio.duration; $("dur").textContent = fmt(cur.dur); } });
