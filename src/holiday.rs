@@ -183,7 +183,7 @@ pub fn card(ui: &mut Ui, on: bool, can_hide: bool, time: f64) -> Pick {
     lights(&p, r.shrink2(vec2(8.0, 0.0)), time);
     let words = ui.painter().with_clip_rect(Rect::from_min_max(r.min, pos2(r.right() - 190.0, r.bottom())).intersect(ui.clip_rect()));
     words.text(pos2(r.left() + 24.0, r.top() + 56.0), Align2::LEFT_CENTER, if on { "Merry Christmas!" } else { "The Christmas theme is here" }, bold(21.0), Color32::WHITE);
-    words.text(pos2(r.left() + 24.0, r.top() + 84.0), Align2::LEFT_CENTER, format!("Snow, lights and a Santa hat. Only here until {LAST_DAY}."), FontId::proportional(14.5), Color32::from_rgb(200, 226, 212));
+    words.text(pos2(r.left() + 24.0, r.top() + 84.0), Align2::LEFT_CENTER, if r.width() > 700.0 { format!("Snow, lights and a Santa hat. Only here until {LAST_DAY}.") } else { format!("Only here until {LAST_DAY}.") }, FontId::proportional(14.5), Color32::from_rgb(200, 226, 212));
     let b = Rect::from_center_size(pos2(r.right() - if can_hide { 116.0 } else { 88.0 }, r.top() + 72.0), vec2(124.0, 42.0));
     let br = icon_hit(ui, b, "christmas");
     let f = fx::hover(ui, &br) - fx::press(ui, &br);

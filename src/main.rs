@@ -2252,7 +2252,8 @@ fn heading(ui: &mut Ui, text: &str) {
 /// Boxes of one size that fill the width evenly. Rows out of sight are skipped.
 fn grid(ui: &mut Ui, count: usize, least: f32, gap: f32, high: impl Fn(f32) -> f32, mut draw: impl FnMut(&mut Ui, f32, usize)) {
     let wide = ui.available_width();
-    let per = (((wide + gap) / (least + gap)) as usize).max(1);
+    // rounded, so tiles stay close to their size instead of growing up to twice as big
+    let per = (((wide + gap) / (least + gap)).round() as usize).max(1);
     let w = ((wide + gap) / per as f32 - gap).floor();
     let h = high(w);
     let lines = count.div_ceil(per);

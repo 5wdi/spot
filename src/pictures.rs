@@ -253,6 +253,7 @@ fn songs_and_lyrics_are_open_together() {
     w.app.settings.colors = theme::PRESETS.last().unwrap().1;
     w.save("10-light-swapped");
     w.app.settings.sidebar_right = false;
+    w.app.settings.colors = theme::PRESETS[0].1;
     w.frames(3, vec![]);
     w.click(button);
     assert!(!w.app.lyrics_shown() && w.app.view == View::Songs);
@@ -275,7 +276,7 @@ fn songs_and_lyrics_are_open_together() {
     w.save("12-home-wide");
     w.frames(6, vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -420.0), modifiers: Default::default() }, egui::Event::PointerMoved(pos2(600.0, 400.0))]);
     w.save("13-home-scrolled");
-    let album = pos2(420.0, 560.0);
+    let album = pos2(385.0, 500.0);
     w.click(album);
     assert!(matches!(w.app.view, View::Album(_)), "{:?}", w.app.view);
     w.frames(1, vec![]);
