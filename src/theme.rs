@@ -91,6 +91,9 @@ pub struct Settings {
     pub discord_app_id: String,
     /// look up covers online for songs that have none
     pub find_covers: bool,
+    /// lyrics beside the songs, and how wide
+    pub lyrics_open: bool,
+    pub lyrics_width: f32,
 }
 
 impl Default for Settings {
@@ -110,6 +113,8 @@ impl Default for Settings {
             discord: true,
             discord_app_id: DISCORD_APP_ID.into(),
             find_covers: true,
+            lyrics_open: false,
+            lyrics_width: 400.0,
         }
     }
 }
@@ -129,6 +134,7 @@ impl Settings {
         self.ui_scale = self.ui_scale.clamp(0.7, 1.6);
         self.rounding = self.rounding.clamp(0.0, 20.0);
         self.sidebar_width = self.sidebar_width.clamp(190.0, 400.0);
+        self.lyrics_width = self.lyrics_width.clamp(300.0, 700.0);
         self.discord_app_id.retain(|c| c.is_ascii_digit());
         if self.discord_app_id.is_empty() {
             self.discord_app_id = DISCORD_APP_ID.into();

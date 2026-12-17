@@ -905,15 +905,16 @@ struct SpotApp {
     settings_unsaved: bool,
     presence: discord::Presence,
     lyrics: lyrics::State,
+    lyrics_back: lyrics::Backdrop,
     chat: chat::Chat,
 }
 
 impl SpotApp {
-    fn new(cc: &eframe::CreationContext) -> Self {
+    fn new(ctx: &egui::Context) -> Self {
         let settings = theme::load();
-        theme::apply_font(&cc.egui_ctx, &settings.font);
-        theme::apply(&cc.egui_ctx, &settings);
-        egui_extras::install_image_loaders(&cc.egui_ctx);
+        theme::apply_font(ctx, &settings.font);
+        theme::apply(ctx, &settings);
+        egui_extras::install_image_loaders(ctx);
         let (mut lib, first_run) = load_library();
         let clips = shared::old_clips_dir();
         lib.tracks.retain(|t| !t.path.starts_with(&clips));
@@ -954,7 +955,7 @@ impl SpotApp {
             shown_title: None,
             fail_streak: 0,
             pre_mute: None,
-            ctx: cc.egui_ctx.clone(),
+            ctx: ctx.clone(),
             net_tx,
             net_rx,
             cloud: HashMap::new(),
@@ -975,7 +976,8 @@ impl SpotApp {
             settings_unsaved: false,
             presence: discord::Presence::start(),
             lyrics: Default::default(),
-            chat: chat::Chat::start(&cc.egui_ctx),
+            lyrics_back: Default::default(),
+            chat: chat::Chat::start(ctx),
             applied: Some(settings.clone()),
             settings,
         };
@@ -1129,6 +1131,10 @@ impl SpotApp {
     }
 
     fn position(&self) -> f32 {
+        #[cfg(test)]
+        if let Some(at) = pictures::AT.get() {
+            return at;
+        }
         self.sink.as_ref().map(|s| s.get_pos().as_secs_f32()).unwrap_or(0.0)
     }
 
@@ -1682,14 +1688,14 @@ impl SpotApp {
         }
 
         // ---- lyrics
-        let open = self.view == View::Lyrics;
+        let open = self.lyrics_shown();
         let lc = pos2(vc.x - 44.0, cy);
         let lr = icon_hit(ui, Rect::from_center_size(lc, vec2(48.0, 26.0)), "lyrics")
             .on_hover_text(if open { "Close lyrics" } else { "Show lyrics" });
         let col = if open { theme::accent() } else if lr.hovered() { theme::text() } else { theme::subtle() };
         p.text(lc, Align2::CENTER_CENTER, "Lyrics", FontId::proportional(13.0), col);
         if lr.clicked() {
-            acts.push(if open && !self.back.is_empty() { Action::Back } else { Action::Go(View::Lyrics) });
+            self.toggle_lyrics();
         }
     }
 
@@ -1943,6 +1949,10 @@ impl SpotApp {
     }
 
     fn ui_main(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        if self.view == View::Lyrics {
+            let all = ui.max_rect();
+            self.lyrics_backdrop(ui, all);
+        }
         self.ui_topbar(ui, acts);
         match self.view.clone() {
             View::Home => self.ui_home(ui, acts),
@@ -1975,7 +1985,10 @@ impl SpotApp {
             View::Community => self.ui_community(ui, acts),
             View::Accept => self.ui_accept(ui, acts),
             View::Settings => self.ui_settings(ui),
-            View::Lyrics => self.ui_lyrics(ui),
+            View::Lyrics => {
+                let rect = ui.available_rect_before_wrap();
+                self.ui_lyrics(ui, rect, true);
+            }
             View::Chat => self.ui_chat(ui),
         }
     }
@@ -2037,6 +2050,13 @@ fn tile(ui: &mut Ui, name: &str, sub: &str, art: Option<&str>) -> (bool, bool) {
 
 impl eframe::App for SpotApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.draw(ctx);
+    }
+}
+
+impl SpotApp {
+    /// Everything in the window, once per frame.
+    fn draw(&mut self, ctx: &egui::Context) {
         self.poll_scan();
         self.poll_cloud();
         let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
@@ -2104,6 +2124,8 @@ impl eframe::App for SpotApp {
                     });
             });
 
+        self.lyrics_panel(ctx, top_gap, bottom_gap);
+
         egui::CentralPanel::default()
             .frame(egui::Frame::none().fill(theme::back_fill()).inner_margin(if st.sidebar_right { egui::Margin { left: 8.0, right: 0.0, top: top_gap, bottom: bottom_gap } } else { egui::Margin { left: 0.0, right: 8.0, top: top_gap, bottom: bottom_gap } }))
             .show(ctx, |ui| {
@@ -2146,8 +2168,11 @@ fn main() -> eframe::Result<()> {
             .with_icon(std::sync::Arc::new(window_icon())),
         ..Default::default()
     };
-    eframe::run_native("spot", options, Box::new(|cc| Ok(Box::new(SpotApp::new(cc)))))
+    eframe::run_native("spot", options, Box::new(|cc| Ok(Box::new(SpotApp::new(&cc.egui_ctx)))))
 }
+
+#[cfg(test)]
+mod pictures;
 
 #[cfg(test)]
 mod rotation_tests {
