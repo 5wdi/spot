@@ -21,6 +21,10 @@ egui_extras = { version = "0.29", features = ["file", "image"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif"] }
 symphonia = { version = "0.5", features = ["aac", "isomp4"] }
 
+# makes the desktop icon; the same version the sound library already uses
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.54", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+
 [build-dependencies]
 winresource = "0.1"
 

@@ -300,8 +300,7 @@ impl SpotApp {
     }
 
     fn page_header(&self, ui: &mut Ui, title: &str, text: &str) {
-        ui.add_space(8.0);
-        ui.label(RichText::new(title).font(bold(34.0)).color(theme::text()));
+        ui.label(RichText::new(title).font(bold(36.0)).color(theme::text()));
         ui.add_space(4.0);
         ui.label(RichText::new(text).color(theme::subtle()).size(15.0));
         ui.add_space(14.0);
@@ -318,7 +317,7 @@ impl SpotApp {
     /// One song row. Returns true if the row itself was clicked.
     fn cloud_row(&self, ui: &mut Ui, n: usize, song: &Song, extra_w: f32) -> (Rect, bool) {
         let w = ui.available_width();
-        let (rect, resp) = ui.allocate_exact_size(vec2(w, 58.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(w, 66.0), Sense::click());
         let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
         let p = ui.painter().clone();
         let path = song.local_path();
@@ -395,7 +394,7 @@ impl SpotApp {
 
     pub(crate) fn ui_community(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            egui::Frame::none().inner_margin(egui::Margin::symmetric(24.0, 4.0)).show(ui, |ui| {
+            egui::Frame::none().inner_margin(egui::Margin::symmetric(PAGE, 8.0)).show(ui, |ui| {
                 self.page_header(
                     ui,
                     "Community",
@@ -466,7 +465,7 @@ impl SpotApp {
             return;
         }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            egui::Frame::none().inner_margin(egui::Margin::symmetric(24.0, 4.0)).show(ui, |ui| {
+            egui::Frame::none().inner_margin(egui::Margin::symmetric(PAGE, 8.0)).show(ui, |ui| {
                 self.page_header(
                     ui,
                     "Accept songs",

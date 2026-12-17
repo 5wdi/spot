@@ -489,6 +489,15 @@ fn one_line(ui: &mut Ui, text: RichText) {
     ui.add(egui::Label::new(text).truncate().selectable(false));
 }
 
+/// The part the words scroll in. It has its own name, so they stay where they
+/// are while the panel around them slides open.
+fn words_ui(ui: &Ui, rect: Rect, page: bool) -> Ui {
+    let mut words = Ui::new(ui.ctx().clone(), ui.layer_id(), egui::Id::new(("lyrics words", page)), egui::UiBuilder::new().max_rect(rect));
+    words.set_clip_rect(rect.intersect(ui.clip_rect()));
+    words.set_opacity(ui.opacity());
+    words
+}
+
 impl SpotApp {
     /// Whether the window is wide enough for songs and lyrics side by side.
     pub(crate) fn lyrics_fit(&self) -> bool {
@@ -520,11 +529,28 @@ impl SpotApp {
 
     /// The panel beside the songs.
     pub(crate) fn lyrics_panel(&mut self, ctx: &egui::Context, top: f32, bottom: f32) {
-        if !self.settings.lyrics_open || !self.lyrics_fit() || self.view == View::Lyrics {
+        let fits = self.lyrics_fit() && self.view != View::Lyrics;
+        let open = fx::toggle(ctx, egui::Id::new("lyrics open"), self.settings.lyrics_open && fits, 0.28);
+        if open <= 0.0 || !fits {
             return;
         }
         let swapped = self.settings.sidebar_right;
         let most = (ctx.screen_rect().width() - self.settings.sidebar_width - 400.0).clamp(300.0, 700.0);
+        if open < 1.0 {
+            // sliding in or out: the panel is drawn at its full width and only part of it shows
+            let wide = self.settings.lyrics_width.min(most);
+            let side = if swapped { egui::SidePanel::left("lyrics moving") } else { egui::SidePanel::right("lyrics moving") };
+            side.resizable(false).show_separator_line(false).exact_width(wide * open).frame(egui::Frame::none().fill(theme::back_fill())).show(ctx, |ui| {
+                let part = ui.max_rect();
+                let left = if swapped { part.right() - wide } else { part.left() };
+                let whole = Rect::from_min_max(pos2(left + if swapped { 8.0 } else { 0.0 }, part.top() + top), pos2(left + wide - 8.0, part.bottom() - bottom));
+                let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(whole));
+                ui.set_clip_rect(part);
+                ui.set_opacity(open);
+                self.ui_lyrics(&mut ui, whole, false);
+            });
+            return;
+        }
         let side = if swapped { egui::SidePanel::left("lyrics") } else { egui::SidePanel::right("lyrics") };
         let shown = side
             .resizable(true)
@@ -600,7 +626,7 @@ impl SpotApp {
                 one_line(ui, RichText::new(&t.artist).size(16.0).color(white(0.7)));
             });
             let words = Rect::from_min_max(pos2(art.right() + rect.width() * 0.05, rect.top()), rect.max - vec2(24.0, 0.0));
-            ui.allocate_new_ui(egui::UiBuilder::new().max_rect(words), |ui| self.ui_words(ui, &t, (words.width() / 17.0).clamp(26.0, 40.0)));
+            self.ui_words(&mut words_ui(ui, words, true), &t, (words.width() / 17.0).clamp(26.0, 40.0));
         } else {
             let y = if page { rect.top() + 4.0 } else { rect.top() + 16.0 };
             let art = Rect::from_min_size(pos2(rect.left() + 16.0, y), vec2(54.0, 54.0));
@@ -613,7 +639,7 @@ impl SpotApp {
                 one_line(ui, RichText::new(&t.artist).size(13.5).color(white(0.7)));
             });
             let words = Rect::from_min_max(pos2(rect.left() + 4.0, art.bottom() + 8.0), rect.max - vec2(8.0, 2.0));
-            ui.allocate_new_ui(egui::UiBuilder::new().max_rect(words), |ui| self.ui_words(ui, &t, (words.width() / 15.5).clamp(20.0, 30.0)));
+            self.ui_words(&mut words_ui(ui, words, page), &t, (words.width() / 15.5).clamp(20.0, 30.0));
         }
     }
 

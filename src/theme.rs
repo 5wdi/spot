@@ -94,7 +94,20 @@ pub struct Settings {
     /// lyrics beside the songs, and how wide
     pub lyrics_open: bool,
     pub lyrics_width: f32,
+    /// things fade and slide instead of jumping
+    pub effects: bool,
+    /// the Christmas theme, its snow and lights, and whether its card on Home was closed
+    pub christmas: bool,
+    pub snow: bool,
+    pub christmas_hidden: bool,
+    /// an icon on the desktop, and which spot.exe it opens
+    pub desktop_icon: bool,
+    pub icon_for: String,
+    /// how the song list is sorted: a place in SORTS
+    pub sort: usize,
 }
+
+pub const SORTS: &[&str] = &["Artist", "Title", "Album", "Newest", "Longest"];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -105,7 +118,7 @@ impl Default for Settings {
             rounding: 10.0,
             sidebar_right: false,
             player_top: false,
-            sidebar_width: 250.0,
+            sidebar_width: 264.0,
             show_playlists: true,
             tabs: tabs().map(|t| TabCfg { id: t.0.into(), shown: true }).collect(),
             sidebar_color: None,
@@ -115,6 +128,13 @@ impl Default for Settings {
             find_covers: true,
             lyrics_open: false,
             lyrics_width: 400.0,
+            effects: true,
+            christmas: false,
+            snow: true,
+            christmas_hidden: false,
+            desktop_icon: true,
+            icon_for: String::new(),
+            sort: 0,
         }
     }
 }
@@ -123,6 +143,14 @@ impl Default for Settings {
 pub const DISCORD_APP_ID: &str = "1582175680865763330";
 
 impl Settings {
+    /// Whether the Christmas theme is showing. It goes away by itself after the season.
+    pub fn merry(&self) -> bool {
+        self.christmas && crate::holiday::season()
+    }
+    /// The colors to show.
+    pub fn look(&self) -> Colors {
+        if self.merry() { crate::holiday::COLORS } else { self.colors }
+    }
     /// Keeps the tab list complete if spot gained or lost tabs since it was saved.
     pub fn fix(&mut self) {
         self.tabs.retain(|t| tabs().any(|x| x.0 == t.id));
@@ -135,6 +163,7 @@ impl Settings {
         self.rounding = self.rounding.clamp(0.0, 20.0);
         self.sidebar_width = self.sidebar_width.clamp(190.0, 400.0);
         self.lyrics_width = self.lyrics_width.clamp(300.0, 700.0);
+        self.sort = self.sort.min(SORTS.len() - 1);
         self.discord_app_id.retain(|c| c.is_ascii_digit());
         if self.discord_app_id.is_empty() {
             self.discord_app_id = DISCORD_APP_ID.into();
@@ -181,6 +210,11 @@ fn rgb(c: [u8; 3]) -> Color32 {
 fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> Color32 {
     let f = |i: usize| (a[i] as f32 + (b[i] as f32 - a[i] as f32) * t).round() as u8;
     Color32::from_rgb(f(0), f(1), f(2))
+}
+/// Colors on the way from one theme to another.
+pub fn between(a: &Colors, b: &Colors, t: f32) -> Colors {
+    let f = |a, b| { let c = mix(a, b, t); [c.r(), c.g(), c.b()] };
+    Colors { bg: f(a.bg, b.bg), panel: f(a.panel, b.panel), card: f(a.card, b.card), text: f(a.text, b.text), subtle: f(a.subtle, b.subtle), accent: f(a.accent, b.accent) }
 }
 pub fn is_light(c: [u8; 3]) -> bool {
     0.299 * c[0] as f32 + 0.587 * c[1] as f32 + 0.114 * c[2] as f32 > 140.0
@@ -229,12 +263,14 @@ pub fn back_fill() -> Color32 {
 }
 
 /// Applies colors, roundness and size. Cheap; call whenever settings change.
-pub fn apply(ctx: &egui::Context, s: &Settings) {
-    *CUR.write().unwrap() = s.colors;
+pub fn apply(ctx: &egui::Context, s: &Settings, c: Colors) {
+    crate::fx::set_on(s.effects);
+    *CUR.write().unwrap() = c;
     *ROUND.write().unwrap() = s.rounding;
     let glass = 0.0;
-    *FRAMES.write().unwrap() = (glass, s.sidebar_color, s.player_color);
-    let c = s.colors;
+    // Christmas brings all of its own colors
+    let own = if s.merry() { (None, None) } else { (s.sidebar_color, s.player_color) };
+    *FRAMES.write().unwrap() = (glass, own.0, own.1);
     let mut v = if is_light(c.bg) { egui::Visuals::light() } else { egui::Visuals::dark() };
     v.panel_fill = bg();
     v.window_fill = card();
@@ -267,9 +303,11 @@ pub fn apply(ctx: &egui::Context, s: &Settings) {
     v.override_text_color = None;
     ctx.set_visuals(v);
     ctx.style_mut(|st| {
-        st.spacing.button_padding = egui::vec2(12.0, 6.0);
-        st.spacing.menu_margin = egui::Margin::same(6.0);
+        st.spacing.button_padding = egui::vec2(14.0, 7.0);
+        st.spacing.menu_margin = egui::Margin::same(8.0);
+        st.animation_time = if s.effects { 0.12 } else { 0.0 };
     });
+    ctx.options_mut(|o| o.line_scroll_speed = 60.0);
     if (ctx.zoom_factor() - s.ui_scale).abs() > 0.001 {
         ctx.set_zoom_factor(s.ui_scale);
     }

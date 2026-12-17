@@ -134,7 +134,13 @@ impl Window {
     }
 
     fn save(&mut self, name: &str) {
-        let parts = self.frames(40, vec![]);
+        self.frames(40, vec![]);
+        self.shot(name);
+    }
+
+    /// The very next frame, without waiting for things to stop moving.
+    fn shot(&mut self, name: &str) {
+        let parts = self.frames(1, vec![]);
         let (w, h) = (self.size.x as usize, self.size.y as usize);
         let bytes: Vec<u8> = self.canvas.draw(&parts, w, h).iter().flatten().map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8).collect();
         let dir = Path::new("target").join("pictures");
@@ -205,7 +211,7 @@ fn songs_and_lyrics_are_open_together() {
     assert!(!w.app.lyrics_shown());
 
     // the Lyrics button opens them beside the songs
-    let button = pos2(1280.0 - 140.0 - 22.0 - 44.0, 800.0 - 46.0);
+    let button = pos2(1280.0 - 136.0 - 24.0 - 62.0, 800.0 - 50.0);
     w.click(button);
     assert!(w.app.settings.lyrics_open && w.app.view == View::Songs);
     w.save("2-beside-songs");
@@ -259,5 +265,64 @@ fn songs_and_lyrics_are_open_together() {
     w.save("11-tiny-window");
     w.app.toggle_lyrics();
     assert!(w.app.view == View::Songs);
+    w.size = vec2(1280.0, 800.0);
+    w.frames(3, vec![]);
+
+    // clicking an album: its cover flies to the new page while that fades in
+    w.app.lib.playlists.push(Playlist { name: "Road trip".into(), tracks: (0..5).map(|i| dir.join(format!("{i}.mp3"))).collect() });
+    w.app.lib.liked = vec![dir.join("2.mp3"), dir.join("0.mp3")];
+    w.app.view = View::Home;
+    w.save("12-home-wide");
+    w.frames(6, vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -420.0), modifiers: Default::default() }, egui::Event::PointerMoved(pos2(600.0, 400.0))]);
+    w.save("13-home-scrolled");
+    let album = pos2(420.0, 560.0);
+    w.click(album);
+    assert!(matches!(w.app.view, View::Album(_)), "{:?}", w.app.view);
+    w.frames(1, vec![]);
+    w.shot("14-album-opening");
+    w.save("15-album-open");
+    w.app.view = View::Playlist(0);
+    w.save("16-playlist");
+
+    // the search box is on every page, and typing in it goes to the results
+    w.click(pos2(560.0, 44.0));
+    assert!(w.app.view == View::Search);
+    w.frames(2, vec![egui::Event::Text("album 1".into())]);
+    w.save("17-search");
+    assert_eq!(w.app.search, "album 1");
+    w.app.search.clear();
+
+    // settings, then the Christmas theme
+    w.app.view = View::Settings;
+    w.save("18-settings");
+    w.app.settings.christmas = true;
+    w.save("19-christmas-settings");
+    w.app.view = View::Home;
+    w.save("20-christmas-home");
+    w.app.view = View::Songs;
+    w.app.settings.lyrics_open = true;
+    w.save("21-christmas-songs");
+    w.app.settings.sort = 1;
+    w.app.rebuild();
+    assert_eq!(w.app.lib.tracks[w.app.sorted[0]].title, "A Very Long Song Name That Keeps Going (Extended Version)");
+    w.app.settings.christmas = false;
+    w.app.settings_tab = 4;
+    w.app.view = View::Settings;
+    w.save("22-more-settings");
+
+    // how long one frame takes to lay out, snow and all (no graphics card here)
+    w.app.settings.christmas = true;
+    w.app.view = View::Home;
+    w.frames(20, vec![]);
+    let start = Instant::now();
+    for _ in 0..200 {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, w.size)), ..Default::default() };
+        let app = &mut w.app;
+        let out = w.ctx.clone().run(input, |ctx| app.draw(ctx));
+        let _ = w.ctx.tessellate(out.shapes, 1.0);
+    }
+    let each = start.elapsed().as_secs_f32() * 1000.0 / 200.0;
+    println!("one Christmas frame: {each:.2} ms");
+    assert!(each < 8.0, "too slow to be smooth: {each} ms");
     AT.set(None);
 }
