@@ -1714,7 +1714,8 @@ impl SpotApp {
         }
         if self.now.is_some() {
             if let Some((msg, _)) = &self.status {
-                let tr = Rect::from_min_max(pos2(bar.right() - 420.0, bar.top() + 12.0), pos2(bar.right() - 16.0, bar.bottom() - 12.0));
+                let right = bar.right() - if self.view == View::Lyrics { 100.0 } else { 16.0 }; // the page has buttons there
+                let tr = Rect::from_min_max(pos2(right - 404.0, bar.top() + 12.0), pos2(right, bar.bottom() - 12.0));
                 let galley_w = msg.len() as f32 * 7.5 + 28.0;
                 let pill = Rect::from_min_max(pos2((tr.right() - galley_w).max(tr.left()), tr.top()), tr.max);
                 p.rect_filled(pill, 14.0, theme::accent());
@@ -1862,7 +1863,9 @@ impl SpotApp {
         let p = ui.painter().clone();
         let base = if liked_art { theme::accent() } else { hue_color(&title, 0.5, 0.5) };
         vgradient(&p, rect, darken(base, 0.75), theme::panel_fill());
-        let cover = Rect::from_min_size(pos2(rect.left() + 24.0, rect.bottom() - 196.0), vec2(176.0, 176.0));
+        let narrow = rect.width() < 520.0; // lyrics are open in a small window
+        let side = if narrow { 120.0 } else { 176.0 };
+        let cover = Rect::from_min_size(pos2(rect.left() + 24.0, rect.bottom() - 20.0 - side), vec2(side, side));
         p.rect_filled(cover.translate(vec2(0.0, 6.0)), 8.0, Color32::from_black_alpha(70));
         if liked_art {
             liked_cover(&p, cover, 6.0);
@@ -1882,9 +1885,10 @@ impl SpotApp {
             paint_art(ui, &p, cover, &title, 6.0, art.as_deref());
         }
         let tx = cover.right() + 26.0;
-        p.text(pos2(tx, cover.top() + 40.0), Align2::LEFT_BOTTOM, kind, bold(13.0), theme::text());
-        let tsize = if title.chars().count() > 22 { 34.0 } else { 54.0 };
-        let title_rect = Rect::from_min_max(pos2(tx, cover.top() + 44.0), pos2(rect.right() - 24.0, cover.top() + 44.0 + tsize * 1.3));
+        let ky = cover.top() + if narrow { 26.0 } else { 40.0 };
+        p.text(pos2(tx, ky), Align2::LEFT_BOTTOM, kind, bold(13.0), theme::text());
+        let tsize = if narrow || title.chars().count() > 22 { 34.0 } else { 54.0 };
+        let title_rect = Rect::from_min_max(pos2(tx, ky + 4.0), pos2(rect.right() - 24.0, ky + 4.0 + tsize * 1.3));
         if let Some(pi) = playlist {
             let r = ui.put(
                 title_rect,

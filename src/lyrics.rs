@@ -250,7 +250,9 @@ fn find(t: &Track) -> Found {
 
 /// White at this strength; the words sit on dark, blurred cover colors.
 fn white(strength: f32) -> Color32 {
-    Color32::from_white_alpha((strength.clamp(0.0, 1.0) * 255.0) as u8)
+    // not from_white_alpha: that one comes out much brighter than asked
+    let a = (strength.clamp(0.0, 1.0) * 255.0).round() as u8;
+    Color32::from_rgba_premultiplied(a, a, a, a)
 }
 
 fn message(ui: &mut Ui, title: &str, text: &str) {
@@ -310,7 +312,7 @@ fn soften(img: &ColorImage) -> ColorImage {
         .iter()
         .map(|c| {
             let light = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-            let dim = (72.0 / light.max(1.0)).min(0.8);
+            let dim = (64.0 / light.max(1.0)).min(0.8);
             let f = |v: f32| ((light + (v - light) * 1.5) * dim + 8.0).clamp(0.0, 150.0) as u8;
             Color32::from_rgb(f(c[0]), f(c[1]), f(c[2]))
         })
@@ -420,7 +422,7 @@ fn draw_row(ui: &mut Ui, i: usize, row: &Row, s: &Paint) -> Response {
     }
     // words fade away towards the top and bottom
     let soft = (s.view.height() * 0.16).max(1.0);
-    let edge = ((rect.center().y - s.view.top()) / soft).min((s.view.bottom() - rect.center().y) / soft).clamp(0.0, 1.0);
+    let edge = ((rect.top() + s.size - s.view.top()) / soft).min((s.view.bottom() - rect.center().y) / soft).clamp(0.0, 1.0);
     let mut strength = rest + (1.0 - rest) * on;
     if resp.hovered() {
         ui.painter().rect_filled(rect, 10.0, white(0.09 * edge));
@@ -431,7 +433,7 @@ fn draw_row(ui: &mut Ui, i: usize, row: &Row, s: &Paint) -> Response {
         Some(g) => {
             if on > 0.01 {
                 // faint copies of the words in rings around them add up to a glow
-                for (radius, much) in [(2.5_f32, 0.05_f32), (6.0, 0.03), (10.0, 0.014)] {
+                for (radius, much) in [(2.5_f32, 0.015_f32), (5.5, 0.009), (9.0, 0.005)] {
                     for step in 0..12 {
                         let a = step as f32 / 12.0 * std::f32::consts::TAU;
                         ui.painter().galley_with_override_text_color(at + vec2(a.cos(), a.sin()) * radius, g.clone(), white(much * on * edge));
@@ -522,7 +524,7 @@ impl SpotApp {
             return;
         }
         let swapped = self.settings.sidebar_right;
-        let most = (ctx.screen_rect().width() - self.settings.sidebar_width - 340.0).clamp(300.0, 700.0);
+        let most = (ctx.screen_rect().width() - self.settings.sidebar_width - 400.0).clamp(300.0, 700.0);
         let side = if swapped { egui::SidePanel::left("lyrics") } else { egui::SidePanel::right("lyrics") };
         let shown = side
             .resizable(true)
