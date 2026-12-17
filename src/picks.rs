@@ -340,7 +340,7 @@ mod tests {
             f.families.insert(egui::FontFamily::Name("bold".into()), list);
             f
         });
-        let mut click = |cover: Rect, at: Pos2| {
+        let click = |cover: Rect, at: Pos2| {
             let mut got = None;
             for down in [None, None, Some(true), Some(false)] {
                 let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 700.0))), ..Default::default() };
