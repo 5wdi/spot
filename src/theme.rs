@@ -185,6 +185,8 @@ pub fn accent() -> Color32 { rgb(cur().accent) }
 pub fn card_hover() -> Color32 { let c = cur(); mix(c.card, c.text, 0.08) }
 pub fn row_hover() -> Color32 { let c = cur(); mix(c.panel, c.text, 0.09) }
 pub fn faint() -> Color32 { let c = cur(); mix(c.panel, c.text, 0.27) }
+/// Buttons, checkboxes and slider tracks on top of a card, from resting to pressed.
+pub fn control(level: f32) -> Color32 { let c = cur(); mix(c.card, c.text, level) }
 /// Fill for text boxes: a bit darker (or lighter) than cards.
 pub fn field() -> Color32 { let c = cur(); mix(c.bg, c.panel, 0.5) }
 /// Black or white, whichever reads better on the accent color.

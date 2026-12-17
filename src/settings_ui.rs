@@ -14,6 +14,18 @@ fn section(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
         .inner_margin(18.0)
         .show(ui, |ui| {
             ui.set_width(ui.available_width().min(760.0));
+            // normal controls are the card's own color, which can't be seen on a card
+            let v = ui.visuals_mut();
+            v.slider_trailing_fill = true;
+            for (w, button, track) in [
+                (&mut v.widgets.inactive, 0.10, 0.24),
+                (&mut v.widgets.hovered, 0.18, 0.34),
+                (&mut v.widgets.active, 0.26, 0.42),
+                (&mut v.widgets.open, 0.18, 0.34),
+            ] {
+                w.weak_bg_fill = theme::control(button);
+                w.bg_fill = theme::control(track);
+            }
             ui.label(RichText::new(title).font(bold(18.0)).color(theme::text()));
             ui.add_space(10.0);
             body(ui);
@@ -189,7 +201,7 @@ impl SpotApp {
                         if let Some(w) = width_slider(ui, &mut s.sidebar_width) {
                             // a line where the edge of the sidebar will be
                             let screen = ui.ctx().screen_rect();
-                            let x = if s.sidebar_right { screen.right() - w - 16.0 } else { screen.left() + w + 16.0 };
+                            let x = if s.sidebar_right { screen.right() - w } else { screen.left() + w };
                             ui.ctx()
                                 .layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("sidebar_edge")))
                                 .vline(x, screen.y_range(), Stroke::new(2.0_f32, theme::accent()));
