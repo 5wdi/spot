@@ -12,7 +12,6 @@ mod lyrics;
 mod m4a;
 mod names;
 mod paths;
-mod picks;
 mod settings_ui;
 mod shared;
 mod theme;
@@ -907,7 +906,6 @@ struct SpotApp {
     presence: discord::Presence,
     lyrics: lyrics::State,
     chat: chat::Chat,
-    picks: picks::Picks,
 }
 
 impl SpotApp {
@@ -978,7 +976,6 @@ impl SpotApp {
             presence: discord::Presence::start(),
             lyrics: Default::default(),
             chat: chat::Chat::start(&cc.egui_ctx),
-            picks: picks::Picks::new(),
             applied: Some(settings.clone()),
             settings,
         };
@@ -1051,7 +1048,6 @@ impl SpotApp {
         albums.sort_by(|a, b| b.added.cmp(&a.added));
         self.albums = albums;
         self.sorted = sorted;
-        self.picks.match_library(&self.lib.tracks);
     }
 
     /// `fresh` reads every file again instead of only new and changed ones.
@@ -1748,8 +1744,6 @@ impl SpotApp {
                         });
                     }
                     self.ui_folders(ui, acts);
-                    ui.add_space(28.0);
-                    self.ui_picks(ui, acts);
                     return;
                 }
 
@@ -1770,7 +1764,6 @@ impl SpotApp {
                 });
 
                 ui.add_space(28.0);
-                self.ui_picks(ui, acts);
                 ui.label(RichText::new("Your albums").font(bold(22.0)).color(theme::text()));
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
@@ -1789,22 +1782,6 @@ impl SpotApp {
                 ui.add_space(24.0);
             });
         });
-    }
-
-    /// Songs that open in Spotify (or play from the person's own files).
-    fn ui_picks(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        if !self.settings.show_picks {
-            return;
-        }
-        match self.picks.ui(ui, &self.lib.tracks) {
-            Some(picks::Pressed::Link(url)) => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
-            Some(picks::Pressed::Own(path)) => {
-                if let Some(&i) = self.by_path.get(&path) {
-                    acts.push(Action::Play { list: vec![i], start: 0, src: View::Home });
-                }
-            }
-            None => {}
-        }
     }
 
     fn ui_folders(&self, ui: &mut Ui, acts: &mut Vec<Action>) {
