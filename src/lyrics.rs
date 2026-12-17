@@ -2,7 +2,7 @@
 //! the song file itself, what was found before, then LRCLIB (lrclib.net), a
 //! free lyrics library. covers.rs gets them ready in the background.
 
-use crate::{bold, hue_color, icon_hit, paint_art, shared, theme, Action, SpotApp, Track, View};
+use crate::{bold, fx, hue_color, icon_hit, paint_art, shared, theme, Action, SpotApp, Track, View};
 use eframe::egui::{self, pos2, vec2, Align, Color32, ColorImage, CursorIcon, Pos2, Rect, Response, RichText, Sense, Stroke, TextureHandle, Ui};
 use lofty::file::TaggedFileExt;
 use lofty::tag::ItemKey;
