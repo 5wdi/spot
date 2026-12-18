@@ -212,7 +212,12 @@ fn read_track(path: &Path) -> Track {
     let clean = |o: Option<std::borrow::Cow<str>>| {
         o.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
     };
-    if let Ok(tagged) = lofty::read_from_path(path) {
+    // Some downloaders write song info lofty refuses (a date like "20231004"), and then
+    // nothing at all gets read. Without the info, at least get the length from the sound.
+    let tagged = lofty::read_from_path(path).or_else(|_| {
+        lofty::probe::Probe::open(path)?.options(lofty::config::ParseOptions::new().read_tags(false)).read()
+    });
+    if let Ok(tagged) = tagged {
         t.duration = tagged.properties().duration().as_secs_f32();
         if let Some(tag) = tagged.primary_tag().or_else(|| tagged.first_tag()) {
             if let Some(v) = clean(tag.title()) {
@@ -1219,7 +1224,7 @@ impl SpotApp {
             self.toast("No audio output device found");
             return;
         };
-        let result = (|| -> Result<Sink, String> {
+        let result = (|| -> Result<(Sink, Option<Duration>), String> {
             let ext = path
                 .extension()
                 .and_then(|e| e.to_str())
@@ -1229,6 +1234,7 @@ impl SpotApp {
             let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
             let sink = output.sink();
             sink.set_volume(vol);
+            let mut length = None;
             if ext == "m4a" || ext == "aac" || ext == "mp4" {
                 // M4A/AAC goes through spot's own reader
                 sink.append(m4a::M4aSource::new(bytes, &ext)?);
@@ -1237,12 +1243,19 @@ impl SpotApp {
                 let src = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Decoder::new(Cursor::new(bytes))))
                     .map_err(|_| "this file couldn't be decoded".to_string())?
                     .map_err(|e| e.to_string())?;
+                length = src.total_duration();
                 sink.append(src.convert_samples::<f32>());
             }
-            Ok(sink)
+            Ok((sink, length))
         })();
         match result {
-            Ok(s) => {
+            Ok((s, length)) => {
+                // the file's info had no length: take it from the sound, so the time and lyrics work
+                if let (Some(len), Some(i)) = (length, self.by_path.get(&path).copied()) {
+                    if self.lib.tracks[i].duration <= 0.0 {
+                        self.lib.tracks[i].duration = len.as_secs_f32();
+                    }
+                }
                 self.sink = Some(s);
                 self.paused = false;
                 self.fail_streak = 0;
@@ -2565,6 +2578,43 @@ fn main() -> eframe::Result<()> {
 
 #[cfg(test)]
 mod pictures;
+
+#[cfg(test)]
+mod reading_tests {
+    /// An MP3 with a date written the way some downloaders do ("20231004")
+    /// still gets its length, so the time, seeking and lyrics work.
+    #[test]
+    fn odd_song_info_still_gets_a_length() {
+        let text = |id: &[u8], v: &[u8]| {
+            let mut f = id.to_vec();
+            f.extend_from_slice(&((v.len() + 2) as u32).to_be_bytes());
+            f.extend_from_slice(&[0, 0, 3]);
+            f.extend_from_slice(v);
+            f.push(0);
+            f
+        };
+        let mut frames = text(b"TDRC", b"20231004");
+        frames.extend(text(b"TIT2", b"Joe (Lyrics) - AJR"));
+        let n = frames.len() as u32;
+        let mut file = b"ID3\x04\x00\x00".to_vec();
+        file.extend_from_slice(&[(n >> 21) as u8 & 127, (n >> 14) as u8 & 127, (n >> 7) as u8 & 127, n as u8 & 127]);
+        file.extend(frames);
+        // ten seconds of silent 128 kbps, 44.1 kHz frames
+        for _ in 0..383 {
+            let mut f = vec![0u8; 417];
+            f[..4].copy_from_slice(&[0xFF, 0xFB, 0x90, 0x64]);
+            file.extend(f);
+        }
+        let dir = std::env::temp_dir().join(format!("spot-odd-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("086. AJR - Joe.mp3");
+        std::fs::write(&path, file).unwrap();
+        assert!(lofty::read_from_path(&path).is_err(), "lofty has learned to read these; the fallback can go");
+        let t = super::read_track(&path);
+        assert!((t.duration - 10.0).abs() < 0.5, "length {}", t.duration);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
 
 #[cfg(test)]
 mod rotation_tests {
