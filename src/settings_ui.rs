@@ -316,12 +316,18 @@ impl SpotApp {
 
                     }
                     _ => {
-                        section(ui, "Desktop", |ui| {
-                            row(ui, "Icon on the desktop", |ui| {
-                                ui.checkbox(&mut s.desktop_icon, "Open spot from your desktop");
+                        if crate::desktop::store_app() {
+                            section(ui, "Desktop", |ui| {
+                                ui.label(RichText::new("To put spot on your desktop or taskbar, find spot in Start, right-click it and choose Pin to taskbar, or drag it onto your desktop. The Microsoft Store keeps spot up to date.").color(theme::subtle()));
                             });
-                            ui.label(RichText::new("The icon opens the spot file you downloaded, so keep that file. When you open a newer spot, the icon switches to it.").color(theme::subtle()));
-                        });
+                        } else {
+                            section(ui, "Desktop", |ui| {
+                                row(ui, "Icon on the desktop", |ui| {
+                                    ui.checkbox(&mut s.desktop_icon, "Open spot from your desktop");
+                                });
+                                ui.label(RichText::new("The icon opens the spot file you downloaded, so keep that file. When you open a newer spot, the icon switches to it.").color(theme::subtle()));
+                            });
+                        }
                         section(ui, "Reset", |ui| {
                             ui.horizontal(|ui| {
                                 if ui.button("Reset colors").clicked() {

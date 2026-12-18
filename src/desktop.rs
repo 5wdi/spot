@@ -2,6 +2,12 @@
 
 use std::path::{Path, PathBuf};
 
+/// Whether this is the Microsoft Store spot. Store apps live in WindowsApps,
+/// are opened from Start, and update through the Store.
+pub fn store_app() -> bool {
+    std::env::current_exe().map(|e| e.to_string_lossy().to_lowercase().contains("\\windowsapps\\")).unwrap_or(false)
+}
+
 pub fn link() -> Option<PathBuf> {
     dirs::desktop_dir().map(|d| d.join("spot.lnk"))
 }

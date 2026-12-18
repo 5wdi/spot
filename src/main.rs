@@ -2502,6 +2502,10 @@ impl SpotApp {
     /// Puts spot's icon on the desktop the first time, and keeps it pointing at
     /// the newest spot that was opened.
     fn desktop_icon(&mut self) {
+        // the Store spot is opened from Start; Windows moves its file on every update
+        if desktop::store_app() {
+            return;
+        }
         let (Some(link), Ok(exe)) = (desktop::link(), std::env::current_exe()) else { return };
         let name = exe.display().to_string();
         if self.settings.desktop_icon && desktop::wanted(&self.settings.icon_for, &name, link.exists()) {
@@ -2518,6 +2522,9 @@ impl SpotApp {
     /// The "Icon on the desktop" switch in Settings.
     fn switch_desktop_icon(&mut self) {
         let Some(link) = desktop::link() else { return };
+        if desktop::store_app() {
+            return;
+        }
         if self.settings.desktop_icon {
             self.settings.icon_for.clear();
             self.desktop_icon();

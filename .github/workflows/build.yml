@@ -30,6 +30,13 @@ jobs:
           path: target/pictures/*.png
           if-no-files-found: ignore
           retention-days: 7
+      # the Microsoft Store package; Partner Center gives the name and publisher (repository variables)
+      - run: ./store/make.ps1 -Exe target/x86_64-pc-windows-msvc/release/spot.exe -Out target/spot.msix -Name "${{ vars.STORE_NAME || 'spot.test' }}" -Publisher "${{ vars.STORE_PUBLISHER || 'CN=spot-test' }}" -PublisherName "${{ vars.STORE_PUBLISHER_NAME || '5wdi' }}" -Display "${{ vars.STORE_DISPLAY || 'spot' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store
+          path: target/spot.msix
+          retention-days: 30
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: target/x86_64-pc-windows-msvc/release/spot.exe
