@@ -52,6 +52,20 @@ nav a.l{text-decoration:none;color:var(--sub);font-weight:500}
 nav a.l:hover{color:var(--ink)}
 .dl{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:13px 24px;font-weight:700;text-decoration:none;background:var(--red);color:#fff;position:relative;overflow:hidden;transition:transform .15s,background .15s;box-shadow:0 10px 30px rgba(200,30,58,.35)}
 .dl:hover{transform:translateY(-2px);background:#d92746}
+/* before download: how spot works */
+#how{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);padding:26px;width:min(480px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#how::backdrop{background:rgba(3,6,16,.72);backdrop-filter:blur(4px)}
+#how[open]{animation:howin .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes howin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+#how h3{margin:0 0 4px;font-size:22px}
+#how .hs{margin:0 0 16px;color:var(--sub);font-size:14px}
+#how ol{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+#how li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45}
+#how li span{font-size:20px;line-height:1.2;text-align:center}
+#how li b{color:var(--gold)}
+#how .hb{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#how .hx{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+#how .hx:hover{border-color:var(--gold)}
 .dl:active,.ghost:active,.rb:active,.pp:active{transform:scale(.96)}
 .ghost,.rb,.imp summary,nav a.l{transition:border-color .2s,color .2s,background-color .2s,transform .15s}
 .imp[open] .imppanel{animation:drop .32s cubic-bezier(.2,.9,.25,1)}
@@ -426,12 +440,33 @@ input[type=range]{flex:1;accent-color:var(--acc);height:20px}
 </section>
 </main>
 
+<dialog id="how" aria-labelledby="howt">
+  <h3 id="howt">How spot works</h3>
+  <p class="hs">A quick look before you download.</p>
+  <ol>
+    <li><span>🎵</span><div><b>Bring your own music.</b> spot doesn't come with songs. It plays the music files already on your PC, like MP3s in your Music folder.</div></li>
+    <li><span>📁</span><div><b>Add folders any time.</b> Click Add music folder to pick more places where your songs are.</div></li>
+    <li><span>✨</span><div><b>It fills in the rest.</b> spot finds covers and synced lyrics for your songs by itself.</div></li>
+    <li><span>📴</span><div><b>Free, no ads, works offline.</b> No account needed. Your music never leaves your PC.</div></li>
+    <li><span>🛡️</span><div><b>If Windows warns you,</b> click More info, then Run anyway. The first time, spot puts an icon on your desktop.</div></li>
+  </ol>
+  <div class="hb"><button class="hx" id="howno" type="button">Not now</button><a class="dl" id="howgo" href="spot.exe" download="spot.exe">Got it, download</a></div>
+</dialog>
+
 <footer><div class="wrap"><span>spot <span class="vn"></span>, made in Rust</span><span id="yr"></span></div></footer>
 
 <script>
 {
 // ---------- download: spot.exe sits next to this page; release.ps1 replaces it and writes version.json
 for (const a of document.querySelectorAll("[data-dl]")) { a.href = "spot.exe"; a.setAttribute("download", "spot.exe"); }
+// every download button first shows how spot works; the button in that box downloads
+const how = document.getElementById("how");
+if (how.showModal) {
+  for (const a of document.querySelectorAll("[data-dl]")) a.addEventListener("click", e => { e.preventDefault(); how.showModal(); });
+  document.getElementById("howno").onclick = () => how.close();
+  document.getElementById("howgo").addEventListener("click", () => setTimeout(() => how.close(), 50));
+  how.addEventListener("click", e => { if (e.target === how) how.close(); });
+}
 fetch("version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j) return;
   const d = new Date(j.date).toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
@@ -440,7 +475,7 @@ fetch("version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).the
   document.getElementById("ver2").textContent = t;
   for (const e of document.querySelectorAll(".vn")) e.textContent = j.version;
   // the saved file carries its version, like spot-1.0.0.exe
-  for (const a of document.querySelectorAll("[data-dl]")) a.setAttribute("download", `spot-${j.version}.exe`);
+  for (const a of document.querySelectorAll("[data-dl], #howgo")) a.setAttribute("download", `spot-${j.version}.exe`);
 }).catch(() => {});
 document.getElementById("yr").textContent = new Date().getFullYear();
 
